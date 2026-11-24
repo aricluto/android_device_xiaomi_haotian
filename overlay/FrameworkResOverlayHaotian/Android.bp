@@ -7,5 +7,5 @@
 runtime_resource_overlay {
     name: "FrameworkResOverlayHaotian",
     sdk_version: "current",
-    vendor: true,
+    product_specific: true,
 }

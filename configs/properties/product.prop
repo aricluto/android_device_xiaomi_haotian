@@ -1,0 +1,4 @@
+# Display: 2K 120Hz default + 560 dpi (411dp smallest width)
+ro.sf.lcd_density=560
+persist.sys.miui_default_resolution=1440x3200
+persist.sys.miui_resolution=1440,3200,560

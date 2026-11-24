@@ -23,8 +23,13 @@
             android:permission="org.xiaomi.haotian.charging.permission.OPEN_SETTINGS">
             <intent-filter>
                 <action android:name="org.xiaomi.haotian.charging.action.SETTINGS" />
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <meta-data
+                android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.battery" />
+
         </activity>
 
         <receiver

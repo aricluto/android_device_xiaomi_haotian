@@ -12,7 +12,7 @@ debug.video.recovery.killenable=true
 # Stock haotian exposes Xiaomi's FOV-corrected front ALS for automatic brightness.
 ro.miui.support.light.fov=1
 persist.sys.miui_default_resolution=1440x3200
-persist.sys.miui_resolution=1440,3200,600
+persist.sys.miui_resolution=1440,3200,560
 persist.vendor.disable_idle_fps.threshold=0
 persist.vendor.disable_idle_fps=false
 

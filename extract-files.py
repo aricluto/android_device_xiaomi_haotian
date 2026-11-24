@@ -236,103 +236,12 @@ namespace_imports = [
 ]
 
 blob_fixups: blob_fixups_user_type = {
-    'odm/lib64/libmiface.so': blob_fixup()
-        # MiSight is HyperOS telemetry. Keep the ABI call local and inert.
-        .replace_needed('libmisight.so', 'libmiface_noop.so'),
-    'odm/etc/init/miface.rc': blob_fixup()
-        # haotian ships mifaced on ODM only; the vendor variant is for other SKUs.
-        .regex_replace(
-            r'(?ms)\nservice vendor\.miface .*?\n    disabled\n?',
-            '',
-        )
-        # CameraService returns Android 16 metadata tags which Xiaomi's older
-        # vendor metadata table rejects. Interpose the current AOSP table only
-        # inside mifaced; the global camera stack keeps its existing ABI.
-        .regex_replace(
-            '    group system\n    disabled',
-            '    group system\n'
-            '    setenv LD_PRELOAD /odm/lib64/libcamera_metadata_miface.so\n'
-            '    disabled',
-        ),
-    'odm/etc/init/miface_start_wait_mitee_boot_completed.rc': blob_fixup()
-        .regex_replace(
-            'on property:ro.vendor.miface.started=true && '
-            'property:sys.boot_completed=1 && '
-            'property:vendor.mitee_vm.boot_completed=1',
-            'on property:ro.vendor.miface.started=true && '
-            'property:persist.sys.face.backend=xiaomi && '
-            'property:sys.boot_completed=1 && '
-            'property:vendor.mitee_vm.boot_completed=1',
-        )
-        .regex_replace(r'(?m)^\s*start vendor\.miface\n?', '')
-        .regex_replace(
-            r'\n+\Z',
-            '\n\non property:persist.sys.face.backend=sense\n'
-            '    stop odm.miface\n',
-        ),
-    'odm/etc/init/tee-supplicant.rc': blob_fixup()
-        # Never relax kernel log access.  Keep the UFS RPMB BSG node at 0660:
-        # ueventd owns it as system:system and tee-supplicant is in that group.
-        .regex_replace(r'(?m)^\s*chmod 0666 /dev/kmsg\n?', '')
-        # Do not recursively relabel or change ownership of the whole persist
-        # mount.  MiTEE only owns its dedicated subtree.
-        .regex_replace(
-            r'(?ms)\non fs\n.*?(?=\n# after firmware_mounts_complete)',
-            '\non fs\n'
-            '    chmod 0660 /dev/0:0:0:49476\n',
-        )
-        .regex_replace(
-            'on firmware_mounts_complete',
-            'on firmware_mounts_complete && '
-            'property:persist.sys.face.backend=xiaomi',
-        )
-        .regex_replace(
-            r'\n+\Z',
-            '\n\non property:persist.sys.face.backend=xiaomi\n'
-            '    mkdir /mnt/vendor/persist/mitee 0775 root system\n'
-            '    mkdir /mnt/vendor/persist/mitee/data 0775 root system\n'
-            '    restorecon_recursive /mnt/vendor/persist/mitee\n'
-            '    mkdir /data/vendor/mitee 0755 system system\n'
-            '    restorecon_recursive /data/vendor/mitee\n'
-            '\n'
-            'on property:persist.sys.face.backend=sense\n'
-            '    stop tee-supplicant\n',
-        ),
-    'product/etc/init/vendor.qti.qvirt-service.rc': blob_fixup()
-        .regex_replace(
-            r'(?m)^  disabled$',
-            '  disabled\n'
-            '  setenv LD_LIBRARY_PATH '
-            '/product/lib64/qvirt-1.83:/system/lib64:'
-            '/product/lib64:/system_ext/lib64',
-        )
-        .regex_replace(
-            r'\n+\Z',
-            '\n\non property:persist.sys.face.backend=xiaomi\n'
-            '  start vendor.qvirtservice\n'
-            '\n'
-            'on property:persist.sys.face.backend=sense\n'
-            '  stop vendor.qvirtservice\n',
-        ),
     'vendor/etc/init/vendor.xiaomi.hardware.batteryantiaging-service.rc':
         blob_fixup()
         # The user-facing charging page is the sole authority for enabling
         # this limiter. Never let the normal HAL/charger classes start it.
         .regex_replace(r'(?m)^(service batteryantiaging .*)$', r'\1\n    disabled')
         .regex_replace(r'(?m)^(service BAA-charger .*)$', r'\1\n    disabled'),
-    'system/priv-app/MiuiCamera/MiuiCamera.apk': blob_fixup()
-        .apktool_unpack('patches/MiuiCamera')
-        .patch_dir('patches/MiuiCamera')
-        .call(_harden_miuicamera_privacy)
-        .call(_replace_miuicamera_launcher_icons)
-        .apktool_pack()
-        .stripzip(),
-    'system/lib64/libcamera_algoup_jni.xiaomi.so': blob_fixup()
-        .add_needed('libgui_shim_miuicamera.so')
-        # Android 15 QPR1 moved the Surface field used by this stock JNI.
-        .binary_regex_replace(b'\x08\xad\x40\xf9', b'\x08\xa9\x40\xf9'),
-    'system/lib64/libcamera_mianode_jni.xiaomi.so': blob_fixup()
-        .add_needed('libgui_shim_miuicamera.so'),
     (
         'odm/etc/camera/motiontuning.xml',
         'odm/etc/camera/snsc_bokeh_motiontuning.xml',
@@ -496,4 +405,3 @@ if __name__ == '__main__':
     )
     utils.run()
     _harden_generated_private_libraries()
-    _restore_generated_recovery_prebuilts()
