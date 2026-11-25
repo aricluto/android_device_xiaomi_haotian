@@ -27,12 +27,46 @@ Device tree for building **LineageOS 24.0 (Android 17)** for the **Xiaomi 15 Pro
 
 ## Build Dependencies
 
+### Device, Kernel & HAL Trees (GitHub)
+
 See [`lineage.dependencies`](lineage.dependencies):
 
-- `device/xiaomi/sm8750-common` ([aricluto/android_device_xiaomi_sm8750-common](https://github.com/aricluto/android_device_xiaomi_sm8750-common))
-- `device/xiaomi/haotian-kernel` ([aricluto/android_device_xiaomi_haotian-kernel](https://github.com/aricluto/android_device_xiaomi_haotian-kernel))
-- `device/xiaomi/haotian-miuicamera` ([aricluto/android_device_xiaomi_haotian-miuicamera](https://github.com/aricluto/android_device_xiaomi_haotian-miuicamera))
-- `hardware/xiaomi` ([aricluto/android_hardware_xiaomi](https://github.com/aricluto/android_hardware_xiaomi))
+- `device/xiaomi/sm8750-common` — [aricluto/android_device_xiaomi_sm8750-common](https://github.com/aricluto/android_device_xiaomi_sm8750-common) (`lineage-24.0`)
+- `device/xiaomi/haotian-kernel` — [aricluto/android_device_xiaomi_haotian-kernel](https://github.com/aricluto/android_device_xiaomi_haotian-kernel) (`lineage-24.0`)
+- `device/xiaomi/haotian-miuicamera` — [aricluto/android_device_xiaomi_haotian-miuicamera](https://github.com/aricluto/android_device_xiaomi_haotian-miuicamera) (`17.0`)
+- `hardware/xiaomi` — [aricluto/android_hardware_xiaomi](https://github.com/aricluto/android_hardware_xiaomi) (`lineage-24.0`)
+
+### Proprietary Vendor Trees (GitLab)
+
+> Requires [`git-lfs`](https://git-lfs.com/) installed (`git lfs install`) before syncing.
+
+- `vendor/xiaomi/haotian` — [aricluto01/proprietary_vendor_xiaomi_haotian](https://gitlab.com/aricluto01/proprietary_vendor_xiaomi_haotian) (`lineage-24.0`, Git LFS)
+- `vendor/xiaomi/sm8750-common` — [aricluto01/proprietary_vendor_xiaomi_sm8750-common](https://gitlab.com/aricluto01/proprietary_vendor_xiaomi_sm8750-common) (`lineage-24.0`)
+- `vendor/xiaomi/haotian-miuicamera` — [aricluto01/proprietary_vendor_xiaomi_haotian-miuicamera](https://gitlab.com/aricluto01/proprietary_vendor_xiaomi_haotian-miuicamera) (`lineage-24.0`, Git LFS)
+
+## Local Manifest
+
+Save as `.repo/local_manifests/haotian.xml` in your LineageOS 24.0 source tree:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="aricluto" fetch="https://github.com/aricluto" />
+  <remote name="aricluto-gitlab" fetch="https://gitlab.com/aricluto01" />
+
+  <!-- Device, Kernel & HAL Trees -->
+  <project path="device/xiaomi/haotian" name="android_device_xiaomi_haotian" remote="aricluto" revision="lineage-24.0" />
+  <project path="device/xiaomi/sm8750-common" name="android_device_xiaomi_sm8750-common" remote="aricluto" revision="lineage-24.0" />
+  <project path="device/xiaomi/haotian-kernel" name="android_device_xiaomi_haotian-kernel" remote="aricluto" revision="lineage-24.0" />
+  <project path="device/xiaomi/haotian-miuicamera" name="android_device_xiaomi_haotian-miuicamera" remote="aricluto" revision="17.0" />
+  <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="aricluto" revision="lineage-24.0" />
+
+  <!-- Proprietary Vendor Trees (Git LFS required) -->
+  <project path="vendor/xiaomi/haotian" name="proprietary_vendor_xiaomi_haotian" remote="aricluto-gitlab" revision="lineage-24.0" clone-depth="1" />
+  <project path="vendor/xiaomi/sm8750-common" name="proprietary_vendor_xiaomi_sm8750-common" remote="aricluto-gitlab" revision="lineage-24.0" clone-depth="1" />
+  <project path="vendor/xiaomi/haotian-miuicamera" name="proprietary_vendor_xiaomi_haotian-miuicamera" remote="aricluto-gitlab" revision="lineage-24.0" clone-depth="1" />
+</manifest>
+```
 
 ## Credits & Upstream
 
