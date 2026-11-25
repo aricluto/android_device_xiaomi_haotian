@@ -23,9 +23,6 @@ PRODUCT_PACKAGES += \
     LineageSDKOverlayHaotian \
     SystemUIOverlayHaotian
 
-PRODUCT_PACKAGES_DEBUG += \
-    haotian-refresh-debug
-
 # Keep the stock camera provider in its dedicated cgroup after init starts it.
 PRODUCT_PACKAGES += \
     libhaotian_camera_provider_cgroup

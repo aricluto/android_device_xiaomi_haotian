@@ -1,5 +1,4 @@
 set_prop(vendor_init, vendor_batteryantiaging_prop)
 set_prop(vendor_init, vendor_haotian_nfc_prop)
-set_prop(vendor_init, vendor_miface_prop)
 set_prop(vendor_init, vendor_mitee_prop)
 allow vendor_init mitee_client_device:chr_file { getattr setattr };

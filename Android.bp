@@ -18,19 +18,3 @@ cc_library_shared {
     device_specific: true,
     stl: "none",
 }
-
-cc_binary {
-    name: "haotian-refresh-debug",
-    srcs: ["display/debug/haotian_refresh_debug.cpp"],
-    shared_libs: [
-        "libbinder",
-        "libutils",
-    ],
-    cflags: [
-        "-Wall",
-        "-Werror",
-        "-Wextra",
-    ],
-    cpp_std: "c++20",
-    system_ext_specific: true,
-}
