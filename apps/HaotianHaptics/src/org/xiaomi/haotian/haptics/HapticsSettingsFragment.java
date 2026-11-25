@@ -9,15 +9,21 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.widget.Toast;
 import androidx.preference.ListPreference;
+import androidx.preference.SeekBarPreference;
 import androidx.preference.SwitchPreferenceCompat;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
 public final class HapticsSettingsFragment extends SettingsBasePreferenceFragment {
     private static final String STYLE = "persist.sys.haotian.haptics.style";
     private static final String ENHANCE = "persist.sys.haotian.haptics.enhance";
+    private static final String STRENGTH = "persist.sys.haotian.haptics.strength";
+    private static final int STRENGTH_MIN = 10;
+    private static final int STRENGTH_MAX = 100;
+    private static final int STRENGTH_DEFAULT = 100;
     private static final VibrationAttributes ATTRS = new VibrationAttributes.Builder()
             .setUsage(VibrationAttributes.USAGE_TOUCH).build();
     private Vibrator vibrator;
+    private SeekBarPreference strength;
     private ListPreference style;
     private SwitchPreferenceCompat enhance;
 
@@ -25,8 +31,16 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
     public void onCreatePreferences(Bundle state, String rootKey) {
         setPreferencesFromResource(R.xml.haptics_settings, rootKey);
         vibrator = requireContext().getSystemService(Vibrator.class);
+        strength = findPreference("strength");
         style = findPreference("style");
         enhance = findPreference("enhance");
+        strength.setOnPreferenceChangeListener((preference, value) -> {
+            int pct = Math.max(STRENGTH_MIN, Math.min(STRENGTH_MAX, ((Number) value).intValue()));
+            if (!write(STRENGTH, Integer.toString(pct))) return false;
+            strength.setSummary(getString(R.string.strength_summary, pct));
+            preview("click");
+            return true;
+        });
         style.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
         style.setOnPreferenceChangeListener((preference, value) -> {
             String selected = String.valueOf(value);
@@ -37,7 +51,9 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
         enhance.setOnPreferenceChangeListener((preference, value) ->
                 write(ENHANCE, Boolean.TRUE.equals(value) ? "true" : "false"));
         findPreference("reset").setOnPreferenceClickListener(preference -> {
-            if (write(STYLE, "balanced")) write(ENHANCE, "true");
+            if (write(STYLE, "balanced") && write(ENHANCE, "true")) {
+                write(STRENGTH, Integer.toString(STRENGTH_DEFAULT));
+            }
             refresh();
             return true;
         });
@@ -56,11 +72,16 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
     }
 
     private void refresh() {
+        int pct = Math.max(STRENGTH_MIN,
+                Math.min(STRENGTH_MAX, SystemProperties.getInt(STRENGTH, STRENGTH_DEFAULT)));
+        strength.setValue(pct);
+        strength.setSummary(getString(R.string.strength_summary, pct));
         String selected = SystemProperties.get(STYLE, "balanced");
         style.setValue(style.findIndexOfValue(selected) >= 0 ? selected : "balanced");
         enhance.setChecked(SystemProperties.getBoolean(ENHANCE, true));
         boolean available = vibrator != null && vibrator.hasVibrator();
         boolean owner = UserHandle.myUserId() == UserHandle.USER_SYSTEM;
+        strength.setEnabled(available && owner);
         style.setEnabled(available && owner);
         enhance.setEnabled(available && owner);
         findPreference("reset").setEnabled(available && owner);

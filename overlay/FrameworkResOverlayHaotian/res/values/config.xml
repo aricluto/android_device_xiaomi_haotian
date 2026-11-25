@@ -37,6 +37,7 @@
     -->
     <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.0</item>
     <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1.0</item>
+    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.08</item>
 
     <!--
          Exact haotian HyperOS OS3.0.302.0 curve from

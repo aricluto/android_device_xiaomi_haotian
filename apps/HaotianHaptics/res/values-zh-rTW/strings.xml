@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">小米震動設定</string>
     <string name="settings_summary">觸感風格、細微回饋增強與效果預覽</string>
+    <string name="strength_title">震動強度</string>
+    <string name="strength_summary">%1$d%%</string>
     <string name="style_title">觸感風格</string>
     <string name="style_soft">輕柔</string>
     <string name="style_balanced">均衡</string>

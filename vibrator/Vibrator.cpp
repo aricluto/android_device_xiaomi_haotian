@@ -940,6 +940,10 @@ uint8_t Vibrator::tuneGain(uint8_t fullScaleGain, float scale) const {
       "persist.sys.haotian.haptics.style", "balanced");
   const bool enhance = ::android::base::GetBoolProperty(
       "persist.sys.haotian.haptics.enhance", true);
+  const int strengthPct = std::clamp(
+      ::android::base::GetIntProperty("persist.sys.haotian.haptics.strength",
+                                      100),
+      10, 100);
   const float multiplier = style == "soft"    ? 0.85f
                            : style == "crisp" ? 1.15f
                                               : 1.0f;
@@ -947,8 +951,9 @@ uint8_t Vibrator::tuneGain(uint8_t fullScaleGain, float scale) const {
   // Unlike a fixed minimum gain, this does not flatten all quiet primitives.
   const float response =
       std::pow(std::clamp(scale, 0.0f, 1.0f), enhance ? 0.5f : 1.0f);
-  return static_cast<uint8_t>(
-      std::clamp(std::lround(fullScaleGain * multiplier * response), 1L, 100L));
+  const float scaled =
+      fullScaleGain * (strengthPct / 100.0f) * multiplier * response;
+  return static_cast<uint8_t>(std::clamp(std::lround(scaled), 1L, 100L));
 }
 
 ndk::ScopedAStatus Vibrator::getCapabilities(int32_t *_aidl_return) {

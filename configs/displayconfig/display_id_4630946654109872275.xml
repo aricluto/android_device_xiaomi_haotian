@@ -40,8 +40,8 @@
     </screenBrightnessMap>
     <!-- root node for HBM-->
     <highBrightnessMode enabled="true">
-        <!-- Transition point brightness from normal to HBM mode -->
-        <transitionPoint>0.249963433</transitionPoint>
+        <!-- Transition point brightness from normal to HBM mode (~1000 nits manual ceiling) -->
+        <transitionPoint>0.417</transitionPoint>
         <!-- Minimum lux to enter HBM -->
         <minimumLux>4475</minimumLux>
         <!-- Time limitation for HBM-->
