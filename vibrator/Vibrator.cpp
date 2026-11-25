@@ -67,11 +67,11 @@ constexpr int32_t kVibeStartTimeoutMs = 100;
 constexpr int32_t kVibeStatePollStepMs = 2;
 constexpr int kVibeStateHaptic = 1;
 
-constexpr uint8_t kLightGainPct = 40;
-constexpr uint8_t kMediumGainPct = 60;
-constexpr uint8_t kStrongGainPct = 82;
-constexpr uint8_t kGestureTickGainPct = 80;
-constexpr uint8_t kKeyboardTickGainPct = 75;
+constexpr uint8_t kLightGainPct = 55;
+constexpr uint8_t kMediumGainPct = 80;
+constexpr uint8_t kStrongGainPct = 100;
+constexpr uint8_t kGestureTickGainPct = 90;
+constexpr uint8_t kKeyboardTickGainPct = 85;
 
 bool shouldCacheWaveform(uint16_t waveformIndex, int32_t timeoutMs) {
   return waveformIndex != kWaveformLong && timeoutMs > 0 &&
@@ -270,9 +270,9 @@ void Vibrator::preloadCachedEffectsLocked() {
       {kWaveformClick, kGestureTickDurationMs, kLightGainPct},
       {kWaveformClick, kGestureTickDurationMs, kMediumGainPct},
       {kWaveformClick, kGestureTickDurationMs, kStrongGainPct},
-      {kWaveformClick, kGestureTickDurationMs, 75},
+      {kWaveformClick, kGestureTickDurationMs, 80},
       {kWaveformClick, kGestureTickDurationMs, kGestureTickGainPct},
-      {kWaveformClick, kGestureTickDurationMs, 92},
+      {kWaveformClick, kGestureTickDurationMs, 100},
       {kWaveformKeyboardTick, kKeyboardTickDurationMs, kKeyboardTickGainPct},
   }};
 
@@ -817,11 +817,11 @@ uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength) const {
   if (effect == Effect::TICK || effect == Effect::TEXTURE_TICK) {
     switch (strength) {
     case EffectStrength::LIGHT:
-      return tuneGain(75, 1.0f);
+      return tuneGain(80, 1.0f);
     case EffectStrength::MEDIUM:
       return tuneGain(kGestureTickGainPct, 1.0f);
     case EffectStrength::STRONG:
-      return tuneGain(92, 1.0f);
+      return tuneGain(100, 1.0f);
     default:
       return 0;
     }
@@ -860,8 +860,8 @@ uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength) const {
 
   if (gain < 25) {
     gain = 25;
-  } else if (gain > 92) {
-    gain = 92;
+  } else if (gain > 100) {
+    gain = 100;
   }
 
   return tuneGain(static_cast<uint8_t>(gain), 1.0f);
@@ -940,15 +940,15 @@ uint8_t Vibrator::tuneGain(uint8_t fullScaleGain, float scale) const {
       "persist.sys.haotian.haptics.style", "balanced");
   const bool enhance = ::android::base::GetBoolProperty(
       "persist.sys.haotian.haptics.enhance", true);
-  const float multiplier = style == "soft"    ? 0.8f
-                           : style == "crisp" ? 1.1f
+  const float multiplier = style == "soft"    ? 0.85f
+                           : style == "crisp" ? 1.15f
                                               : 1.0f;
   // Continuous, monotonic compression preserves silence and ramp ordering.
   // Unlike a fixed minimum gain, this does not flatten all quiet primitives.
   const float response =
       std::pow(std::clamp(scale, 0.0f, 1.0f), enhance ? 0.5f : 1.0f);
   return static_cast<uint8_t>(
-      std::clamp(std::lround(fullScaleGain * multiplier * response), 1L, 92L));
+      std::clamp(std::lround(fullScaleGain * multiplier * response), 1L, 100L));
 }
 
 ndk::ScopedAStatus Vibrator::getCapabilities(int32_t *_aidl_return) {

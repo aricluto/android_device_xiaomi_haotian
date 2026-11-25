@@ -357,6 +357,6 @@
     <integer name="config_autoBrightnessDarkeningLightDebounce">1000</integer>
     <fraction name="config_autoBrightnessAdjustmentMaxGamma">100%</fraction>
 
-    <!-- Haotian CS40L26 tuning prefers a slightly lighter default touch haptic. -->
-    <integer name="config_defaultHapticFeedbackIntensity">2</integer>
+    <!-- Default haptic feedback intensity (high) with 3-level slider support in Settings. -->
+    <integer name="config_defaultHapticFeedbackIntensity">3</integer>
 </resources>
