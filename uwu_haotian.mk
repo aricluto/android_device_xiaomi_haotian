@@ -12,7 +12,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 WITH_ADB_INSECURE := true
 
 # Inherit some common Lineage stuff.
-$(call inherit-product, vendor/lineage/config/common_full_phone.mk)
+UWU_DEVICE_TYPE := phone
+UWU_SUPPORTS_TELEPHONY := true
+$(call inherit-product, vendor/uwu/config/common.mk)
 
 # Inherit from haotian device.
 $(call inherit-product, device/xiaomi/haotian/device.mk)
@@ -22,7 +24,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
 
 ## Device identifier
 PRODUCT_DEVICE := haotian
-PRODUCT_NAME := lineage_haotian
+PRODUCT_NAME := uwu_haotian
 PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := 2410DPN6CC
 PRODUCT_MANUFACTURER := Xiaomi
