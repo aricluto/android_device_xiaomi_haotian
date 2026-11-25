@@ -19,7 +19,7 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
     private static final String STRENGTH = "persist.sys.haotian.haptics.strength";
     private static final int STRENGTH_MIN = 10;
     private static final int STRENGTH_MAX = 100;
-    private static final int STRENGTH_DEFAULT = 100;
+    private static final int STRENGTH_DEFAULT = 80;
     private static final VibrationAttributes ATTRS = new VibrationAttributes.Builder()
             .setUsage(VibrationAttributes.USAGE_TOUCH).build();
     private Vibrator vibrator;

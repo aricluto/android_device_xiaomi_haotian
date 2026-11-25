@@ -79,6 +79,7 @@ private:
   };
 
   bool openInputLocked();
+  void loadCalibrationLocked();
   int setGainLocked(uint8_t gainPct);
   int uploadCachedWaveformLocked(const CachedEffectKey &key);
   void preloadCachedEffectsLocked();
@@ -134,7 +135,10 @@ private:
   bool mCurrentEffectCached = false;
   std::string mInputPath;
   std::string mInputName;
+  std::string mSysfsDeviceDir;
   std::string mVibeStatePath;
+  float mResonantFreqHz = 130.0f;
+  float mQFactor = 0.0f;
   bool mHasCustom = false;
   bool mHasGain = false;
   bool mHasSine = false;

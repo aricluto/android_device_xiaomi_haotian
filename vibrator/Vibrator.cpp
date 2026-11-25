@@ -23,6 +23,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -39,15 +40,28 @@ namespace {
 constexpr char kInputDir[] = "/dev/input";
 constexpr char kInputPrefix[] = "event";
 constexpr char kSysfsInputDir[] = "/sys/class/input";
-constexpr char kVibeStateSuffix[] = "/device/default/vibe_state";
+constexpr char kCalRedcPath[] = "/mnt/vendor/persist/haptics/vib_cal_z";
+constexpr char kCalF0Path[] = "/mnt/vendor/persist/haptics/vib_cal_f0";
+constexpr char kCalQPath[] = "/mnt/vendor/persist/haptics/vib_cal_q";
+constexpr uint32_t kCs40l26F0Min = 0x0c8000u; // 50 Hz in Q9.14
+constexpr uint32_t kCs40l26F0Max = 0x7fc000u; // 511 Hz in Q9.14
 constexpr int16_t kInvalidEffect = -1;
-constexpr uint16_t kBuzzPeriodMs = 5;
+// cs40l26_upload_worker computes BUZZ_FREQ = 1000 / period (clamped 100..250 Hz).
+// 8 ms -> 125 Hz, closest to haotian's 130 Hz LRA resonant frequency.
+constexpr uint16_t kBuzzPeriodMs = 8;
+constexpr int16_t kBuzzLevelMax = 255;
 constexpr uint16_t kRamWaveformBank = 0;
-constexpr uint16_t kWaveformLong = 0;
-constexpr uint16_t kWaveformClick = 2;
+// Decoded from haotian stock cs40l26.bin:
+//   wave[1], wave[3]: 10.2 ms, peak 67/127 (52.8%, RMS 28.4) - strong tap/click
+//   wave[7]:           7.1 ms, peak 47/127 (37.0%, RMS 21.5) - crisp keyboard tick
+//   wave[8]:          18.4 ms, peak 36/127 (28.3%, RMS 13.9) - longer fall/alert
+//   wave[31]:         PWLE continuous long vibration (<long_vib_id> in waveform_conf.xml)
+constexpr uint16_t kWaveformLong = 31;
+constexpr uint16_t kWaveformHeavy = 1;
+constexpr uint16_t kWaveformClick = 3;
 constexpr uint16_t kWaveformShort = 3;
-constexpr uint16_t kWaveformThud = 4;
-constexpr uint16_t kWaveformQuickRise = 6;
+constexpr uint16_t kWaveformThud = 1;
+constexpr uint16_t kWaveformQuickRise = 3;
 constexpr uint16_t kWaveformKeyboardTick = 7;
 constexpr uint16_t kWaveformQuickFall = 8;
 constexpr int32_t kMaxTimeoutMs = UINT16_MAX;
@@ -67,11 +81,42 @@ constexpr int32_t kVibeStartTimeoutMs = 100;
 constexpr int32_t kVibeStatePollStepMs = 2;
 constexpr int kVibeStateHaptic = 1;
 
-constexpr uint8_t kLightGainPct = 55;
-constexpr uint8_t kMediumGainPct = 80;
+constexpr uint8_t kLightGainPct = 65;
+constexpr uint8_t kMediumGainPct = 88;
 constexpr uint8_t kStrongGainPct = 100;
-constexpr uint8_t kGestureTickGainPct = 90;
-constexpr uint8_t kKeyboardTickGainPct = 85;
+constexpr uint8_t kGestureTickGainPct = 100;
+constexpr uint8_t kKeyboardTickGainPct = 95;
+constexpr int kDefaultStrengthPct = 80;
+
+bool readHexFile(const char *path, uint32_t *out) {
+  FILE *fp = fopen(path, "r");
+  if (fp == nullptr) {
+    return false;
+  }
+  char buf[64] = {};
+  bool ok = fgets(buf, sizeof(buf), fp) != nullptr &&
+            sscanf(buf, "%x", out) == 1;
+  fclose(fp);
+  return ok;
+}
+
+bool writeSysfsString(const std::string &path, const char *value) {
+  int fd = TEMP_FAILURE_RETRY(open(path.c_str(), O_WRONLY | O_CLOEXEC));
+  if (fd < 0) {
+    ALOGW("Failed to open %s for write: %s", path.c_str(), strerror(errno));
+    return false;
+  }
+  const size_t len = strlen(value);
+  const ssize_t written = TEMP_FAILURE_RETRY(write(fd, value, len));
+  const int err = written < 0 ? errno : 0;
+  close(fd);
+  if (written != static_cast<ssize_t>(len)) {
+    ALOGW("Failed to write '%s' to %s: %s", value, path.c_str(),
+          strerror(err != 0 ? err : EIO));
+    return false;
+  }
+  return true;
+}
 
 bool shouldCacheWaveform(uint16_t waveformIndex, int32_t timeoutMs) {
   return waveformIndex != kWaveformLong && timeoutMs > 0 &&
@@ -199,12 +244,14 @@ bool Vibrator::openInputLocked() {
     mHasSine = testBit(FF_SINE, ffBits);
     const char *eventName = strrchr(path.c_str(), '/');
     eventName = eventName == nullptr ? path.c_str() : eventName + 1;
-    mVibeStatePath =
-        std::string(kSysfsInputDir) + "/" + eventName + kVibeStateSuffix;
+    mSysfsDeviceDir =
+        std::string(kSysfsInputDir) + "/" + eventName + "/device";
+    mVibeStatePath = mSysfsDeviceDir + "/default/vibe_state";
     mHasVibeState = access(mVibeStatePath.c_str(), R_OK) == 0;
     ALOGI("Using %s at %s, custom=%d gain=%d sine=%d period=%ums",
           mInputName.c_str(), mInputPath.c_str(), mHasCustom, mHasGain,
           testBit(FF_SINE, ffBits), kBuzzPeriodMs);
+    loadCalibrationLocked();
     preloadCachedEffectsLocked();
     closedir(dir);
     return true;
@@ -213,6 +260,46 @@ bool Vibrator::openInputLocked() {
   closedir(dir);
   ALOGE("No supported CS40L26 force-feedback input device found");
   return false;
+}
+
+void Vibrator::loadCalibrationLocked() {
+  if (mSysfsDeviceDir.empty()) {
+    return;
+  }
+
+  uint32_t redc = 0;
+  uint32_t f0 = 0;
+  uint32_t q = 0;
+  bool hasRedc = readHexFile(kCalRedcPath, &redc) && redc > 0;
+  bool hasF0 = readHexFile(kCalF0Path, &f0) && f0 >= kCs40l26F0Min &&
+               f0 <= kCs40l26F0Max;
+  bool hasQ = readHexFile(kCalQPath, &q) && q > 0;
+
+  char hexBuf[16] = {};
+  if (hasRedc) {
+    snprintf(hexBuf, sizeof(hexBuf), "%x", redc);
+    if (writeSysfsString(mSysfsDeviceDir + "/calibration/redc_stored",
+                         hexBuf)) {
+      writeSysfsString(mSysfsDeviceDir + "/default/redc_comp_enable", "1");
+    }
+  }
+  if (hasF0) {
+    snprintf(hexBuf, sizeof(hexBuf), "%x", f0);
+    if (writeSysfsString(mSysfsDeviceDir + "/calibration/f0_stored", hexBuf)) {
+      writeSysfsString(mSysfsDeviceDir + "/default/f0_comp_enable", "1");
+    }
+    mResonantFreqHz = static_cast<float>(f0) / 16384.0f;
+  }
+  if (hasQ) {
+    snprintf(hexBuf, sizeof(hexBuf), "%x", q);
+    writeSysfsString(mSysfsDeviceDir + "/calibration/q_stored", hexBuf);
+    mQFactor = static_cast<float>(q) / 1024.0f;
+  }
+
+  ALOGI("CS40L26 calibration: redc=0x%x(%.3f ohm, ok=%d) f0=0x%x(%.2f Hz, ok=%d) "
+        "q=0x%x(%.2f, ok=%d)",
+        redc, redc / 32768.0, hasRedc, f0, f0 / 16384.0, hasF0, q, q / 1024.0,
+        hasQ);
 }
 
 int Vibrator::uploadCachedWaveformLocked(const CachedEffectKey &key) {
@@ -480,7 +567,9 @@ int Vibrator::playSineLocked(int32_t timeoutMs, uint8_t level) {
   effect.id = kInvalidEffect;
   effect.u.periodic.waveform = FF_SINE;
   effect.u.periodic.period = kBuzzPeriodMs;
-  effect.u.periodic.magnitude = level;
+  // BUZZ_LEVEL is 0..255; keep it at full scale and modulate via FF_GAIN so
+  // amplitude is not attenuated twice and setAmplitude() scales cleanly.
+  effect.u.periodic.magnitude = kBuzzLevelMax;
   effect.replay.length = static_cast<uint16_t>(timeoutMs);
   effect.replay.delay = 0;
 
@@ -511,6 +600,15 @@ int Vibrator::playSineLocked(int32_t timeoutMs, uint8_t level) {
 
 int Vibrator::playHapticLocked(uint16_t waveformIndex, int32_t timeoutMs,
                                uint8_t gainPct) {
+  if (waveformIndex == kWaveformLong && mHasSine) {
+    int ret = playSineLocked(timeoutMs, gainPct);
+    if (ret == 0 || ret == -ENODEV) {
+      return ret;
+    }
+    ALOGW("Falling back to RAM long waveform %u after FF_SINE error: %s",
+          waveformIndex, strerror(-ret));
+  }
+
   int ret = playWaveformLocked(waveformIndex, timeoutMs, gainPct);
   if (ret == 0 || ret == -ENODEV) {
     return ret;
@@ -799,8 +897,9 @@ uint16_t Vibrator::waveformForEffect(Effect effect) const {
   switch (effect) {
   case Effect::CLICK:
   case Effect::DOUBLE_CLICK:
-  case Effect::HEAVY_CLICK:
     return kWaveformClick;
+  case Effect::HEAVY_CLICK:
+    return kWaveformHeavy;
   case Effect::TICK:
   case Effect::TEXTURE_TICK:
     return kWaveformClick;
@@ -817,11 +916,11 @@ uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength) const {
   if (effect == Effect::TICK || effect == Effect::TEXTURE_TICK) {
     switch (strength) {
     case EffectStrength::LIGHT:
-      return tuneGain(80, 1.0f);
+      return tuneGain(75, 1.0f);
     case EffectStrength::MEDIUM:
-      return tuneGain(kGestureTickGainPct, 1.0f);
+      return tuneGain(90, 1.0f);
     case EffectStrength::STRONG:
-      return tuneGain(100, 1.0f);
+      return tuneGain(kGestureTickGainPct, 1.0f);
     default:
       return 0;
     }
@@ -942,7 +1041,7 @@ uint8_t Vibrator::tuneGain(uint8_t fullScaleGain, float scale) const {
       "persist.sys.haotian.haptics.enhance", true);
   const int strengthPct = std::clamp(
       ::android::base::GetIntProperty("persist.sys.haotian.haptics.strength",
-                                      100),
+                                      kDefaultStrengthPct),
       10, 100);
   const float multiplier = style == "soft"    ? 0.85f
                            : style == "crisp" ? 1.15f
@@ -1126,12 +1225,21 @@ ndk::ScopedAStatus Vibrator::alwaysOnDisable(int32_t /*id*/) {
   return unsupported();
 }
 
-ndk::ScopedAStatus Vibrator::getResonantFrequency(float * /*resonantFreqHz*/) {
-  return unsupported();
+ndk::ScopedAStatus Vibrator::getResonantFrequency(float *resonantFreqHz) {
+  std::lock_guard lock(mLock);
+  openInputLocked();
+  *resonantFreqHz = mResonantFreqHz;
+  return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Vibrator::getQFactor(float * /*qFactor*/) {
-  return unsupported();
+ndk::ScopedAStatus Vibrator::getQFactor(float *qFactor) {
+  std::lock_guard lock(mLock);
+  openInputLocked();
+  if (mQFactor <= 0.0f) {
+    return unsupported();
+  }
+  *qFactor = mQFactor;
+  return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus

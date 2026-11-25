@@ -1,3 +1,71 @@
+on late-fs
+    # CS40L26 factory calibration & compensation sysfs nodes (input index is dynamic)
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input0/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input0/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input0/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input0/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input0/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input1/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input1/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input1/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input1/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input1/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input2/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input2/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input2/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input2/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input2/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input3/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input3/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input3/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input3/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input3/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input4/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input4/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input4/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input4/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input4/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input5/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input5/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input5/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input5/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input5/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input6/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input6/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input6/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input6/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input6/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input7/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input7/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input7/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input7/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input7/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input8/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input8/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input8/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input8/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input8/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input9/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input9/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input9/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input9/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input9/default/redc_comp_enable
+
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input10/calibration/redc_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input10/calibration/f0_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input10/calibration/q_stored
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input10/default/f0_comp_enable
+    chown system system /sys/bus/i2c/drivers/cs40l26/0-0043/input/input10/default/redc_comp_enable
+
 service vendor.vibrator-cs40l26 /vendor/bin/hw/android.hardware.vibrator-service.xiaomi-sm8750
     class hal
     user system
