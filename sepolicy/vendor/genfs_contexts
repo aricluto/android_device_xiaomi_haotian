@@ -20,3 +20,5 @@ genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a94000.i2c/i2c-
 genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a94000.i2c/i2c-7/7-006e/wakeup u:object_r:sysfs_wakeup:s0
 # PMIC PON log buffer read by the HypSys BSP log processor at boot.
 genfscon sysfs /kernel/pmic_pon_log u:object_r:sysfs_bootinfo:s0
+# Flash LEDs; the fused light sensor ignores the back ALS while a flash is lit.
+genfscon sysfs /devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-01/c42d000.qcom,spmi:qcom,pm8550@1:qcom,flash_led@ee00/leds u:object_r:sysfs_leds:s0

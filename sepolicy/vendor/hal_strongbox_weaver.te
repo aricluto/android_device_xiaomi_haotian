@@ -1,0 +1,4 @@
+# Thales StrongBox KeyMint runs on the ST54L secure element through OMAPI.
+
+# It reports whether boot has completed before accepting requests.
+get_prop(vendor_hal_keymint_strongbox, boot_status_prop)

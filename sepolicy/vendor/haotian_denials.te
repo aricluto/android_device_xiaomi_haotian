@@ -58,3 +58,13 @@ dontaudit hal_drm_widevine shell_exec:file execute;
 dontaudit vold mnt_product_file:dir search;
 dontaudit vold vendor_spunvm_file:dir read;
 dontaudit init sysfs:file write;
+
+# --- Sensors: the fused light sensor reads the flash LED brightness ------------
+r_dir_file(hal_sensors_default, sysfs_leds)
+
+# --- One-shot boot / runtime probes seen on the 2026-11-26 uwu build ----------
+dontaudit hal_camera_default system_data_file:dir search;
+dontaudit hal_misyscore_default self:capability fowner;
+dontaudit vendor_modprobe self:key write;
+dontaudit kernel self:capability net_bind_service;
+dontaudit hal_hypsys_vendor appdomain_tmpfs:file r_file_perms;
