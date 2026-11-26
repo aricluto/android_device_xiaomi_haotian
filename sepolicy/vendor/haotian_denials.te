@@ -1,0 +1,55 @@
+# Bring-up follow-ups: denies seen in `dmesg`/`logcat` on stock-vendor bring-up.
+
+# --- TEE supplicant: PFM licence blobs under /mnt/vendor/persist/data/pfm keep
+# the generic unlabeled type on the stock layout as well.
+allow tee unlabeled:file { rw_file_perms append };
+allow tee unlabeled:dir r_dir_perms;
+
+# --- Radio/audio/sensor/touch/hypsys HALs read unlabeled build props at start-up.
+dontaudit rild default_prop:file r_file_perms;
+dontaudit hal_audio_default default_prop:file r_file_perms;
+dontaudit hal_sensors_default default_prop:file r_file_perms;
+dontaudit hal_touchfeature_xiaomi_default default_prop:file r_file_perms;
+dontaudit hal_hypsys_vendor default_prop:file r_file_perms;
+dontaudit vendor_hal_citsensorservice_xiaomi_default default_prop:file r_file_perms;
+
+# --- HypSys reads stock boot-reason nodes, sets vendor.blackbox.*, and probes /proc/mv.
+allow hal_hypsys_vendor sysfs_bootinfo:dir r_dir_perms;
+allow hal_hypsys_vendor sysfs_bootinfo:file r_file_perms;
+set_prop(hal_hypsys_vendor, vendor_blackbox_prop)
+dontaudit hal_hypsys_vendor proc:file r_file_perms;
+dontaudit hal_hypsys_vendor kmsg_device:chr_file rw_file_perms;
+dontaudit hal_hypsys_vendor unlabeled:dir search;
+dontaudit hal_hypsys_vendor vfat:file write;
+
+# --- GMS performance calls run in the versioned priv-app domain (priv_app_36) on Android 17.
+hal_client_domain(priv_app_36, vendor_hal_qspmhal)
+
+# --- Camera/MDP and composer touch vendor paths the QCOM policy leaves out.
+dontaudit hal_camera_default shell_data_file:dir search;
+dontaudit hal_camera_default sysfs:file r_file_perms;
+dontaudit hal_camera_default proc:file r_file_perms;
+dontaudit hal_graphics_composer_default mnt_user_file:dir search;
+dontaudit hal_graphics_composer_default system_prop:file r_file_perms;
+dontaudit hal_audio_default debugfs:dir r_dir_perms;
+
+# --- MTD/payment HAL probes root/selinux files at startup; silence non-fatal denials.
+dontaudit hal_mtdservice_default self:capability { dac_override dac_read_search sys_admin };
+dontaudit hal_mtdservice_default file_contexts_file:file r_file_perms;
+dontaudit hal_mtdservice_default mnt_vendor_file:dir r_dir_perms;
+
+# --- vendor init housekeeping that the stock ramdisk performs.
+dontaudit vendor_init cache_file:dir getattr;
+dontaudit vendor_init sysfs:lnk_file setattr;
+dontaudit vendor_init shell_prop:property_service set;
+dontaudit vendor_init proc_hung_task:file write;
+dontaudit vendor_init radio_prop:property_service set;
+
+# --- Misc vendor daemons.
+dontaudit kernel block_device:dir search;
+dontaudit vendor_ssr_setup sysfs:file write;
+dontaudit vendor_qti_init_shell sysfs:file write;
+dontaudit hal_drm_widevine shell_exec:file execute;
+dontaudit vold mnt_product_file:dir search;
+dontaudit vold vendor_spunvm_file:dir read;
+dontaudit init sysfs:file write;

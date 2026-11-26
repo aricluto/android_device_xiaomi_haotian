@@ -5,3 +5,12 @@ genfscon sysfs /devices/platform/soc/1d84000.ufshc/ufseua/eua_support_size u:obj
 genfscon sysfs /devices/platform/soc/1d84000.ufshc/ufseua/eua_enable u:object_r:vendor_sysfs_ufseua_ro:s0
 genfscon sysfs /devices/platform/soc/1d84000.ufshc/ufseua/eua_hide u:object_r:vendor_sysfs_ufseua_ro:s0
 genfscon sysfs /devices/platform/soc/1d84000.ufshc/ufseua u:object_r:vendor_sysfs_ufseua:s0
+
+# Stock Xiaomi boot-reason/hardware-info nodes (MiSys/HypSys reads them).
+genfscon sysfs /bootinfo u:object_r:sysfs_bootinfo:s0
+# Wakeup sources that stock labels sysfs_wakeup but the QCOM policy misses.
+genfscon sysfs /devices/platform/soc/soc:xiaomi_wifi_gpio/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a98000.qcom,qup_uart/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/ac0000.qcom,qupv3_1_geni_se/a94000.i2c/i2c-4/4-0055/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/synaptics_tcm.0/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/soc:tiantong_mdm/wakeup u:object_r:sysfs_wakeup:s0
