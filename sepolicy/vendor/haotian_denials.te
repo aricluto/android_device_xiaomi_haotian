@@ -42,7 +42,8 @@ dontaudit hal_mtdservice_default mnt_vendor_file:dir r_dir_perms;
 dontaudit vendor_init cache_file:dir getattr;
 dontaudit vendor_init sysfs:lnk_file setattr;
 dontaudit vendor_init shell_prop:property_service set;
-dontaudit vendor_init proc_hung_task:file write;
+# qti kernel rc tunes the hung-task detector; the stock ramdisk is allowed to.
+allow vendor_init proc_hung_task:file w_file_perms;
 dontaudit vendor_init radio_prop:property_service set;
 dontaudit vendor_init bluetooth_prop:property_service set;
 dontaudit vendor_init radio_prop:file r_file_perms;
