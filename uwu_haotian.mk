@@ -26,7 +26,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
 PRODUCT_DEVICE := haotian
 PRODUCT_NAME := uwu_haotian
 PRODUCT_BRAND := Xiaomi
-PRODUCT_MODEL := 2410DPN6CC
+PRODUCT_MODEL := Xiaomi 15 Pro
 PRODUCT_MANUFACTURER := Xiaomi
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
@@ -37,3 +37,6 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
 
 # GMS
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
+
+# Maps and Gmail are removed from vendor/pixel/gms/common/common-vendor.mk so
+# they are not preinstalled (users can install them from Play Store).

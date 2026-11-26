@@ -57,3 +57,9 @@ include device/xiaomi/haotian-miuicamera/BoardConfig.mk
 
 # Inherit from the proprietary version
 include vendor/xiaomi/haotian/BoardConfigVendor.mk
+
+# Keep system/system_ext/product/vendor on ext4, but store odm compressed:
+# odm alone is ~4.8 GiB of stock Xiaomi blobs, and EROFS brings it to ~3.5 GiB
+# so the whole image set fits the stock 11 GiB super. fstab.qcom already
+# carries an erofs entry for /odm.
+BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
