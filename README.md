@@ -20,7 +20,7 @@ Device configuration for building **Android 17 / LineageOS 24.0** on the **Xiaom
 
 ## Local Manifest
 
-Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for the proprietary vendor repositories. Save as `.repo/local_manifests/haotian.xml`:
+Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for `vendor/xiaomi/haotian` and `vendor/xiaomi/haotian-miuicamera`, which store blobs through LFS. Save as `.repo/local_manifests/haotian.xml`:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -35,10 +35,10 @@ Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for the proprieta
   <project path="device/xiaomi/haotian-miuicamera" name="android_device_xiaomi_haotian-miuicamera" remote="aricluto" revision="17.0" />
   <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="aricluto" revision="lineage-24.0" />
 
-  <!-- Proprietary Vendor Trees (Git LFS) -->
-  <project path="vendor/xiaomi/haotian" name="proprietary_vendor_xiaomi_haotian" remote="aricluto-gitlab" revision="lineage-24.0" clone-depth="1" />
+  <!-- Proprietary Vendor Trees: no shallow clone, git-lfs needs the full history -->
+  <project path="vendor/xiaomi/haotian" name="proprietary_vendor_xiaomi_haotian" remote="aricluto-gitlab" revision="lineage-24.0" />
   <project path="vendor/xiaomi/sm8750-common" name="proprietary_vendor_xiaomi_sm8750-common" remote="aricluto-gitlab" revision="lineage-24.0" clone-depth="1" />
-  <project path="vendor/xiaomi/haotian-miuicamera" name="proprietary_vendor_xiaomi_haotian-miuicamera" remote="aricluto-gitlab" revision="lineage-24.0" clone-depth="1" />
+  <project path="vendor/xiaomi/haotian-miuicamera" name="proprietary_vendor_xiaomi_haotian-miuicamera" remote="aricluto-gitlab" revision="lineage-24.0" />
 </manifest>
 ```
 
