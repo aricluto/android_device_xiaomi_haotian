@@ -44,6 +44,10 @@ dontaudit vendor_init sysfs:lnk_file setattr;
 dontaudit vendor_init shell_prop:property_service set;
 dontaudit vendor_init proc_hung_task:file write;
 dontaudit vendor_init radio_prop:property_service set;
+dontaudit vendor_init bluetooth_prop:property_service set;
+dontaudit vendor_init radio_prop:file r_file_perms;
+dontaudit vendor_init powerctl_prop:file r_file_perms;
+dontaudit vendor_init default_prop:file r_file_perms;
 
 # --- Misc vendor daemons.
 dontaudit kernel block_device:dir search;
