@@ -5,8 +5,11 @@
 odm/etc/ozosdk.license
 
 # MiTEE and Xiaomi face
+odm/bin/hw/mifaced
+odm/bin/tee-supplicant
 odm/etc/vintf/manifest/android.hardware.biometrics.face-v4.xml
 odm/etc/vintf/manifest/vendor.xiaomi.hardware.aek.xml
+odm/lib64/libmiface.so
 odm/lib64/libteecli.so
 odm/mitee/ta/a3ba6512-6e0e-4065-93165e4a7d04ca08.ta;MAKE_COPY_RULE_ONLY
 product/firmware/vm-system/system.img;MAKE_COPY_RULE_ONLY

@@ -50,6 +50,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_BOOT_JARS += \
     haotian-ozo-camera-compat
 
+# Face unlock: the HAL keeps its matcher in MiTEE, which tee-supplicant boots
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/init/init.haotian.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.haotian.rc \
+    frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.biometrics.face.xml
+
 # Vibrator
 PRODUCT_PACKAGES += \
     android.hardware.vibrator-service.xiaomi-sm8750
