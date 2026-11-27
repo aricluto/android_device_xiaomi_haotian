@@ -8,8 +8,10 @@
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
-# Bringup debug: keep adbd available before the framework is healthy.
+# Bringup debug: keep adbd available before the framework is healthy on non-user builds.
+ifneq ($(TARGET_BUILD_VARIANT),user)
 WITH_ADB_INSECURE := true
+endif
 
 # Inherit some common Lineage stuff.
 UWU_DEVICE_TYPE := phone
@@ -19,8 +21,10 @@ $(call inherit-product, vendor/uwu/config/common.mk)
 # Inherit from haotian device.
 $(call inherit-product, device/xiaomi/haotian/device.mk)
 
+ifneq ($(TARGET_BUILD_VARIANT),user)
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.adb.secure=0
+endif
 
 ## Device identifier
 PRODUCT_DEVICE := haotian
