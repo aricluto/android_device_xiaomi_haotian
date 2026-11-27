@@ -1,5 +1,7 @@
 # Device Tree for Xiaomi 15 Pro (`haotian`)
 
+![Xiaomi 15 Pro](https://fdn2.gsmarena.com/vv/pics/xiaomi/xiaomi-15-pro-1.jpg "Xiaomi 15 Pro")
+
 Device configuration for building **Android 17 / LineageOS 24.0** on the **Xiaomi 15 Pro (`haotian`)**, targeting the HyperOS 4 (`OS4.0.4.0.XOBCNXM`) firmware baseline.
 
 ## Device Specifications
