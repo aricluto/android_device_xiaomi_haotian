@@ -1,5 +1,3 @@
-/odm/bin/hw/mifaced u:object_r:hal_face_default_exec:s0
-/data/vendor/face(/.*)? u:object_r:face_vendor_data_file:s0
 /vendor/bin/hw/android\.hardware\.vibrator-service\.xiaomi-sm8750 u:object_r:hal_vibrator_default_exec:s0
 /odm/bin/tee-supplicant u:object_r:tee_exec:s0
 /odm/mitee/ta(/.*)? u:object_r:mitee_ta_file:s0
