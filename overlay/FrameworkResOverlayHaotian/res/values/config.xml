@@ -369,4 +369,8 @@
          Android System Intelligence is shipped with the GMS bundle. -->
     <bool name="config_adaptive_sleep_available">true</bool>
     <string name="config_defaultAttentionService" translatable="false">com.google.android.as/com.google.android.apps.miphone.aiai.attention.service.AiAiAttentionService</string>
+    <!-- Ship Fossify Messages as the default SMS app: Google Messages fails to
+         send from the second SIM on this port ("network not ready") while
+         Fossify handles both SIMs. -->
+    <string name="config_defaultSms" translatable="false">org.fossify.messages</string>
 </resources>

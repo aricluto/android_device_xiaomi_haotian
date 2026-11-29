@@ -1,0 +1,12 @@
+// Fossify Messages, re-signed with the platform key so it can be installed as a
+// privileged system app (AOSP rejects privileged prebuilts that are presigned
+// with a foreign key and target a modern SDK).
+android_app_import {
+    name: "FossifyMessages",
+    apk: "FossifyMessages.apk",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
