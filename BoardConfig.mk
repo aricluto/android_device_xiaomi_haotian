@@ -25,6 +25,15 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 TARGET_SCREEN_DENSITY := 560
 
 # Kernel & Dtb/o (prebuilt OS4.0.4.0.XOBCNXM 6.6.118 GKI)
+#
+# NOTE (2026-11-29): Xiaomi's ABL enforces the boot image *header*
+# os_patch_level >= the device's security-patch-level (2026-10-01).  The
+# official 6.6.118 boot.img ships with os_patch_level=None and is rejected
+# with an immediate fastboot fallback.  sm8750-common/BoardConfigCommon.mk
+# sets BOOT_SECURITY_PATCH := 2026-10-01 so our built boot.img carries
+# SPL 2026-10 and boots.  For flashing the *stock* kernel use
+# tools/flash-stock-kernel.sh, which repacks the prebuilt kernel with the
+# right SPL + AVB rollback index.  See RESUME.md §十三.
 BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PATH)/dtbo.img
 BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
 
