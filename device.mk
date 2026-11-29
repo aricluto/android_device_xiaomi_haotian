@@ -70,5 +70,8 @@ PRODUCT_PACKAGES += \
     FossifyMessages
 
 PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/permissions/privapp-permissions-fossify-messages.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-fossify-messages.xml
+
+PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/privapp-permissions-haotian-companions.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-haotian-companions.xml
 
