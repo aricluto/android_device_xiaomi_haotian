@@ -52,3 +52,11 @@ Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for `vendor/xiaom
 - [lolipuru](https://github.com/lolipuru) & [rep1ace](https://github.com/rep1ace) — initial `haotian` bring-up
 - [Sponmer](https://github.com/Sponmer/android_device_xiaomi_haotian-miuicamera) — MiuiCamera integration
 - [LineageOS](https://github.com/LineageOS) — SM8750 common components
+
+## Patches
+
+Repos we cannot push to are patched after `repo sync`; see `patches/README.md`.
+
+```bash
+git -C system/sepolicy am ../../device/xiaomi/haotian/patches/0001-seapp-contexts-target-sdk-28.patch
+```
