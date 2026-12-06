@@ -5,7 +5,6 @@
 #
 
 DEVICE_PATH := device/xiaomi/haotian
-KERNEL_PATH := $(DEVICE_PATH)-kernel
 
 # Inherit from sm8750-common
 include device/xiaomi/sm8750-common/BoardConfigCommon.mk
@@ -24,37 +23,17 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 # Display
 TARGET_SCREEN_DENSITY := 560
 
-# Kernel & Dtb/o (prebuilt OS4.0.4.0.XOBCNXM 6.6.118 GKI)
+# Kernel & Dtb/o (Sponmer SM8750 OSS 6.6.163)
 #
-# NOTE (2026-11-29): Xiaomi's ABL enforces the boot image *header*
-# os_patch_level >= the device's security-patch-level (2026-10-01).  The
-# official 6.6.118 boot.img ships with os_patch_level=None and is rejected
-# with an immediate fastboot fallback.  sm8750-common/BoardConfigCommon.mk
+# NOTE: Xiaomi's ABL enforces the boot image header os_patch_level >= the
+# device's security-patch-level (2026-10-01). sm8750-common/BoardConfigCommon.mk
 # sets BOOT_SECURITY_PATCH := 2026-10-01 so our built boot.img carries
-# SPL 2026-10 and boots.  For flashing the *stock* kernel use
-# tools/flash-stock-kernel.sh, which repacks the prebuilt kernel with the
-# right SPL + AVB rollback index.  See RESUME.md §十三.
-BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PATH)/dtbo.img
-BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
+# SPL 2026-10 and boots.
+TARGET_KERNEL_CONFIG += vendor/haotian_perf.config
 
-TARGET_NO_KERNEL_OVERRIDE := true
-PRODUCT_COPY_FILES += \
-    $(KERNEL_PATH)/kernel:kernel
-
-# Kernel modules (OS4.0.4.0.XOBCNXM)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/vendor_ramdisk/*.ko)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_ramdisk/modules.load))
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_ramdisk/modules.load.recovery))
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_BLOCKLIST_FILE := $(KERNEL_PATH)/vendor_ramdisk/modules.blocklist
-BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES := true
-
-BOARD_VENDOR_KERNEL_MODULES := $(wildcard $(KERNEL_PATH)/vendor_dlkm/*.ko)
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/vendor_dlkm/modules.load))
-BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE := $(KERNEL_PATH)/vendor_dlkm/modules.blocklist
-BOARD_DO_NOT_STRIP_VENDOR_MODULES := true
-
-PRODUCT_COPY_FILES += \
-    $(call find-copy-subdir-files,*,$(KERNEL_PATH)/system_dlkm/lib/modules/6.6.118-android15-8-gf72a02f47f4b-abogki551678766-4k/,$(TARGET_COPY_OUT_SYSTEM_DLKM)/lib/modules/6.6.118-android15-8-gf72a02f47f4b-abogki551678766-4k)
+# Kernel modules (haotian overrides & additions)
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(TARGET_KERNEL_SOURCE)/modules.list.msm.haotian))
+BOARD_VENDOR_KERNEL_MODULES_LOAD += $(strip $(shell cat $(DEVICE_PATH)/modules.load))
 
 # Properties
 TARGET_ODM_PROP += $(DEVICE_PATH)/configs/properties/odm.prop

@@ -18,7 +18,7 @@ Device configuration for building **Android 17 / LineageOS 24.0** on the **Xiaom
 | **Battery** | 6100 mAh, 90W wired / 50W wireless |
 | **Biometrics** | Qualcomm 3D Sonic ultrasonic in-display fingerprint |
 | **Connectivity** | 5G NR (SA/NSA), Wi-Fi 7, Bluetooth 5.4, NFC (ST54L), IR, USB 3.2 Gen 2 |
-| **Kernel** | Prebuilt GKI `6.6.118-android15-8` (`OS4.0.4.0.XOBCNXM`) |
+| **Kernel** | Inline OSS `6.6.163` ([Sponmer/android_kernel_xiaomi_sm8750](https://github.com/Sponmer/android_kernel_xiaomi_sm8750)) |
 
 ## Local Manifest
 
@@ -29,13 +29,16 @@ Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for `vendor/xiaom
 <manifest>
   <remote name="aricluto" fetch="https://github.com/aricluto" />
   <remote name="aricluto-gitlab" fetch="https://gitlab.com/aricluto01" />
+  <remote name="github" fetch="https://github.com" />
 
   <!-- Device, Kernel & HAL Trees -->
   <project path="device/xiaomi/haotian" name="android_device_xiaomi_haotian" remote="aricluto" revision="lineage-24.0" />
   <project path="device/xiaomi/sm8750-common" name="android_device_xiaomi_sm8750-common" remote="aricluto" revision="lineage-24.0" />
-  <project path="device/xiaomi/haotian-kernel" name="android_device_xiaomi_haotian-kernel" remote="aricluto" revision="lineage-24.0" />
   <project path="device/xiaomi/haotian-miuicamera" name="android_device_xiaomi_haotian-miuicamera" remote="aricluto" revision="17.0" />
   <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="aricluto" revision="lineage-24.0" />
+  <project path="kernel/xiaomi/sm8750" name="Sponmer/android_kernel_xiaomi_sm8750" remote="github" revision="lineage-22.2" />
+  <project path="kernel/xiaomi/sm8750-modules" name="Sponmer/android_kernel_xiaomi_sm8750-modules" remote="github" revision="lineage-22.2" />
+  <project path="kernel/xiaomi/sm8750-devicetrees" name="Sponmer/android_kernel_xiaomi_sm8750-devicetrees" remote="github" revision="lineage-22.2" />
 
   <!-- Proprietary Vendor Trees: no shallow clone, git-lfs needs the full history -->
   <project path="vendor/xiaomi/haotian" name="proprietary_vendor_xiaomi_haotian" remote="aricluto-gitlab" revision="lineage-24.0" />
@@ -50,7 +53,7 @@ Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for `vendor/xiaom
 
 - [xiaomi-haotian-devs](https://github.com/xiaomi-haotian-devs) — `lineage-23.2` base trees
 - [lolipuru](https://github.com/lolipuru) & [rep1ace](https://github.com/rep1ace) — initial `haotian` bring-up
-- [Sponmer](https://github.com/Sponmer/android_device_xiaomi_haotian-miuicamera) — MiuiCamera integration
+- [Sponmer](https://github.com/Sponmer) — SM8750 OSS `6.6.163` kernel/modules/devicetrees & [MiuiCamera](https://github.com/Sponmer/android_device_xiaomi_haotian-miuicamera) integration
 - [LineageOS](https://github.com/LineageOS) — SM8750 common components
 
 ## Patches
