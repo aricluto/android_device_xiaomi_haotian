@@ -399,9 +399,41 @@ module = ExtractUtilsModule(
 )
 module.add_postprocess_fn(_rewrite_private_camera_abi)
 
+STRONGBOX_COPY_RULES = r'''
+# StrongBox KeyMint (Thales applets on the ST54L secure element).
+# Installed via PRODUCT_COPY_FILES instead of modules: the 404/405 blobs need
+# keymint V3 while Android 17 builds lib_android_keymaster_keymint_utils (V4)
+# from source, so the support libraries are installed under *_prebuilt.so.
+PRODUCT_COPY_FILES += \
+    vendor/xiaomi/haotian/proprietary/vendor/bin/hw/android.hardware.security.keymint-service.strongbox-thales:$(TARGET_COPY_OUT_VENDOR)/bin/hw/android.hardware.security.keymint-service.strongbox-thales \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/hal_uuid_map_config.xml:$(TARGET_COPY_OUT_VENDOR)/etc/hal_uuid_map_config.xml \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/hal_uuid_map_haotian.xml:$(TARGET_COPY_OUT_VENDOR)/etc/hal_uuid_map_haotian.xml \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/init/android.hardware.security.keymint-service.strongbox-thales.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.security.keymint-service.strongbox-thales.rc \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/permissions/android.hardware.strongbox_keystore-thales.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.strongbox_keystore-thales.xml \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/lib_android_keymaster_keymint_utils_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/lib_android_keymaster_keymint_utils_prebuilt.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libcppbor_external_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libcppbor_external_prebuilt.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libcppbor_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libcppbor_prebuilt.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libcppcose_rkp_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libcppcose_rkp_prebuilt.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libjc_keymint-thales.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libjc_keymint-thales.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libjc_keymint_transport-thales.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libjc_keymint_transport-thales.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libkeymaster_messages_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libkeymaster_messages_prebuilt.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libkeymaster_portable_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libkeymaster_portable_prebuilt.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libsoft_attestation_cert_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libsoft_attestation_cert_prebuilt.so
+'''
+
+
+def _add_strongbox_copy_rules():
+    mk = Path(module.vendor_path) / 'haotian-vendor.mk'
+    data = mk.read_text()
+    if 'StrongBox KeyMint' in data:
+        return
+    mk.write_text(data.rstrip('\n') + '\n\n' + STRONGBOX_COPY_RULES.strip('\n') + '\n')
+
+
 if __name__ == '__main__':
     utils = ExtractUtils.device_with_common(
         module, 'sm8750-common', module.vendor
     )
     utils.run()
     _harden_generated_private_libraries()
+    _add_strongbox_copy_rules()
