@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.lineageos.haotian.touch;
+package org.xiaomi.haotian.touch;
 
 import android.content.Context;
 import android.content.res.Resources;
@@ -33,7 +33,7 @@ final class EdgeSuppressionManager {
     static final String SETTING_GAME_BOOSTER = "gb_boosting";
 
     private static final String PROP_ENABLED =
-            "persist.vendor.touchfeature.lineage.edge_suppression.enabled";
+            "persist.vendor.touchfeature.edge_suppression.enabled";
     private static final String PROP_TOUCHFEATURE_TYPE = "ro.vendor.touchfeature.type";
 
     private static final String KEY_SCREEN_EDGE_MODE_DEFAULT = "default_suppression";

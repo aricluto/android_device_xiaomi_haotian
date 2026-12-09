@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.lineageos.haotian.touch;
+package org.xiaomi.haotian.touch;
 
 import android.app.ActivityTaskManager;
 import android.app.Service;

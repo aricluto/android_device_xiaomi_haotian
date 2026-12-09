@@ -3,7 +3,7 @@
     <privapp-permissions package="org.xiaomi.haotian.charging">
         <permission name="android.permission.WRITE_SECURE_SETTINGS" />
     </privapp-permissions>
-    <privapp-permissions package="org.lineageos.haotian.touch">
+    <privapp-permissions package="org.xiaomi.haotian.touch">
         <permission name="android.permission.MANAGE_ACTIVITY_TASKS" />
     </privapp-permissions>
 </permissions>

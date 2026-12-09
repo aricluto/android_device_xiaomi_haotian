@@ -77,7 +77,7 @@ ro.product.marketname=Xiaomi 15 Pro
 vendor.usb.product_string=Xiaomi 15 Pro
 
 # --- AOSP surface flinger tuning (the mi_sf.* / xiaomi_ltpo_* props above are
-# HyperOS-only and are ignored by uwu's SurfaceFlinger) ---
+# HyperOS-only and are ignored by this ROM's SurfaceFlinger) ---
 # Stock uses 110 ms, which is calibrated for MIUI's own LTPO state machine; on AOSP
 # it drops to the 24 Hz idle mode almost immediately and makes scrolling stutter.
 ro.surface_flinger.set_touch_timer_ms=350

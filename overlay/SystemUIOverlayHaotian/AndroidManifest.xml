@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.lineageos.systemuioverlay.haotian">
+    package="com.xiaomi.haotian.overlay.systemui">
     <application android:hasCode="false" />
     <overlay android:isStatic="true"
              android:priority="2"

@@ -20,7 +20,7 @@ PRODUCT_PACKAGES += \
 # Display overlays
 PRODUCT_PACKAGES += \
     FrameworkResOverlayHaotian \
-    LineageSDKOverlayHaotian \
+    SdkOverlayHaotian \
     SystemUIOverlayHaotian
 
 # Keep the stock camera provider in its dedicated cgroup after init starts it.
