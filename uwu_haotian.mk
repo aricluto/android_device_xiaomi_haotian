@@ -34,8 +34,8 @@ PRODUCT_MODEL := Xiaomi 15 Pro
 PRODUCT_MANUFACTURER := Xiaomi
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    BuildDesc="haotian-user 17 CP2A.260605.016 OS4.0.4.0.XOBCNXM release-keys" \
-    BuildFingerprint=Xiaomi/haotian/miproduct:17/CP2A.260605.016/OS4.0.4.0.XOBCNXM:user/release-keys \
+    BuildDesc="haotian-user 17 CP2A.260605.016 OS4.0.5.0.XOBCNXM release-keys" \
+    BuildFingerprint=Xiaomi/haotian/miproduct:17/CP2A.260605.016/OS4.0.5.0.XOBCNXM:user/release-keys \
     DeviceProduct=haotian \
     SystemName=haotian
 

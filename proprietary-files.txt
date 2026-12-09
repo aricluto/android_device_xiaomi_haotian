@@ -7,7 +7,8 @@ odm/etc/ozosdk.license
 # MiTEE and Xiaomi face
 odm/lib64/libteecli.so
 odm/mitee/ta/a3ba6512-6e0e-4065-93165e4a7d04ca08.ta;MAKE_COPY_RULE_ONLY
-product/firmware/vm-system/system.img;MAKE_COPY_RULE_ONLY
+# 405: removed by Xiaomi
+# product/firmware/vm-system/system.img;MAKE_COPY_RULE_ONLY
 system_ext/bin/qcrosvm;MAKE_COPY_RULE_ONLY
 system_ext/etc/seccomp_policy/qcrosvm.policy;MAKE_COPY_RULE_ONLY
 vendor/lib64/vendor.xiaomi.hardware.aek-V1-ndk.so
