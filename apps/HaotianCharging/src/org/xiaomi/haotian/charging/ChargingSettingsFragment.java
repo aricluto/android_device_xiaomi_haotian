@@ -30,7 +30,7 @@ import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import vendor.lineage.powershare.IPowerShare;
+import vendor.xiaomi.hardware.powershare.IPowerShare;
 
 public final class ChargingSettingsFragment extends SettingsBasePreferenceFragment
         implements Preference.OnPreferenceChangeListener,
