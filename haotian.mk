@@ -4,6 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# Neoteric/QCOM common needs this before the product config is parsed
+TARGET_BOARD_PLATFORM := sun
+
 # Inherit from products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
@@ -16,7 +19,7 @@ endif
 # Inherit some common Lineage stuff.
 UWU_DEVICE_TYPE := phone
 UWU_SUPPORTS_TELEPHONY := true
-$(call inherit-product, vendor/uwu/config/common.mk)
+$(call inherit-product, vendor/neoteric/target/product/neoteric-target.mk)
 
 # Inherit from haotian device.
 $(call inherit-product, device/xiaomi/haotian/device.mk)
@@ -28,7 +31,7 @@ endif
 
 ## Device identifier
 PRODUCT_DEVICE := haotian
-PRODUCT_NAME := uwu_haotian
+PRODUCT_NAME := haotian
 PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := Xiaomi 15 Pro
 PRODUCT_MANUFACTURER := Xiaomi
@@ -44,3 +47,7 @@ PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 
 # Maps and Gmail are removed from vendor/pixel/gms/common/common-vendor.mk so
 # they are not preinstalled (users can install them from Play Store).
+
+
+# The AGM/PAL implementation comes from the vendor blob: it exports the setAgm*/pal_*
+# symbols the audio HAL links against, which the caf sources do not provide.

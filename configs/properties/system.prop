@@ -4,7 +4,8 @@
 bluetooth.device.class_of_device=90,2,12
 
 # MiuiCamera
-persist.vendor.camera.privapp.list=org.codeaurora.snapcam,com.android.camera
+# bring-up: CLO already sets persist.vendor.camera.privapp.list
+# persist.vendor.camera.privapp.list=org.codeaurora.snapcam,com.android.camera
 ro.com.google.lens.oem_camera_package=com.android.camera
 ro.hardware.camera=xiaomi
 ro.miui.build.region=cn
@@ -19,3 +20,6 @@ ro.product.mod_device=haotian
 vendor.camera.aux.packagelist=org.codeaurora.snapcam,com.android.camera
 vendor.camera.aux.packagelistext=com.xiaomi.factory.CameraTestItem,com.firefightcam1,com.phonetest.hwttss
 vendor.camera.support.mivi=true
+
+# bring-up: allow adb without authorization so a hung boot can be debugged
+ro.adb.secure=0

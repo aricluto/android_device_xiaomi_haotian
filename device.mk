@@ -6,6 +6,7 @@
 
 # Inherit from sm8750-common
 $(call inherit-product, device/xiaomi/sm8750-common/common.mk)
+$(call inherit-product, vendor/xiaomi/sm8750-common/sm8750-common-vendor.mk)
 
 # Get non-open-source specific aspects
 $(call inherit-product, vendor/xiaomi/haotian/haotian-vendor.mk)
@@ -60,7 +61,6 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # Haotian Charging, Haptics & Touch companions
 PRODUCT_PACKAGES += \
-    HaotianCharging \
     HaotianHaptics \
     HaotianTouch \
     haotian-charging-service
@@ -75,3 +75,38 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/privapp-permissions-haotian-companions.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-haotian-companions.xml
 
+
+# Optional local log collector: every 5s it dumps logcat/dmesg/ps to /metadata/neo.
+# Present only on local trees, so the copy is conditional.
+NEO_LOGD := device/xiaomi/haotian/bringup/neo_logd.sh
+ifneq ($(wildcard $(NEO_LOGD)),)
+PRODUCT_COPY_FILES += $(NEO_LOGD):$(TARGET_COPY_OUT_SYSTEM)/etc/neo_logd.sh
+endif
+
+# Audio: vendor blob core (HAL, PAL, AGM, GSL, ACDB, plugins) with the caf helper
+# libraries built from source. See the package lists below.
+PRODUCT_PACKAGES += libOpenCL_vendor
+
+# Vendor libraries the blob audio stack links against.
+PRODUCT_PACKAGES += \
+    libaudioroute \
+    libtinyalsav2 \
+    libalsautilsv2 \
+    libtinyalsa \
+    libaudioaidlcommon \
+    libmediautils_vendor \
+    libflatbuffers-cpp \
+    libaconfig_storage_read_api_cc \
+    server_configurable_flags
+
+# Helper libraries compiled from the caf audio tree.
+PRODUCT_PACKAGES += \
+    libpalclient \
+    libsndcardparser \
+    libbatterylistener \
+    libfmpal \
+    libhfp_pal
+
+# SoundTrigger HAL.
+PRODUCT_PACKAGES += \
+    libsoundtriggerhal.qti

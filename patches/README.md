@@ -1,6 +1,6 @@
 # Patches for repos we do not own
 
-uwuAOSP repositories are read-only for this port, so the few changes that must
+Upstream repositories are read-only for this port, so the few changes that must
 live there are kept as patches and applied after `repo sync`.
 
 Apply from the AOSP root:
