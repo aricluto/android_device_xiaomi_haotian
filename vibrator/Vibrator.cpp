@@ -54,16 +54,14 @@ constexpr uint16_t kRamWaveformBank = 0;
 // Decoded from haotian stock cs40l26.bin:
 //   wave[1], wave[3]: 10.2 ms, peak 67/127 (52.8%, RMS 28.4) - strong tap/click
 //   wave[7]:           7.1 ms, peak 47/127 (37.0%, RMS 21.5) - crisp keyboard tick
-//   wave[8]:          18.4 ms, peak 36/127 (28.3%, RMS 13.9) - longer fall/alert
+//   wave[8]:          18.4 ms, peak 36/127 (28.3%, RMS 13.9) - too weak (avoided)
 //   wave[31]:         PWLE continuous long vibration (<long_vib_id> in waveform_conf.xml)
 constexpr uint16_t kWaveformLong = 31;
 constexpr uint16_t kWaveformHeavy = 1;
 constexpr uint16_t kWaveformClick = 3;
-constexpr uint16_t kWaveformShort = 3;
 constexpr uint16_t kWaveformThud = 1;
 constexpr uint16_t kWaveformQuickRise = 3;
 constexpr uint16_t kWaveformKeyboardTick = 7;
-constexpr uint16_t kWaveformQuickFall = 8;
 constexpr int32_t kMaxTimeoutMs = UINT16_MAX;
 constexpr int32_t kComposeDelayMaxMs = 1000;
 constexpr int32_t kComposeSizeMax = 16;
@@ -74,6 +72,9 @@ constexpr int32_t kDoubleClickPeriodMs = 55;
 // stop.
 constexpr int32_t kGestureTickDurationMs = 40;
 constexpr int32_t kKeyboardTickDurationMs = 35;
+constexpr int32_t kSineTickDurationMs = 12;
+constexpr int32_t kSineClickDurationMs = 16;
+constexpr int32_t kSineHeavyDurationMs = 24;
 constexpr int32_t kCachedEffectMaxDurationMs = 40;
 constexpr size_t kEffectCacheMaxSize = 16;
 constexpr int32_t kVibeStateStopSlackMs = 80;
@@ -85,8 +86,8 @@ constexpr uint8_t kLightGainPct = 65;
 constexpr uint8_t kMediumGainPct = 88;
 constexpr uint8_t kStrongGainPct = 100;
 constexpr uint8_t kGestureTickGainPct = 100;
-constexpr uint8_t kKeyboardTickGainPct = 95;
-constexpr int kDefaultStrengthPct = 80;
+constexpr uint8_t kKeyboardTickGainPct = 100;
+constexpr int kDefaultStrengthPct = 100;
 
 bool readHexFile(const char *path, uint32_t *out) {
   FILE *fp = fopen(path, "r");
@@ -123,6 +124,55 @@ bool shouldCacheWaveform(uint16_t waveformIndex, int32_t timeoutMs) {
          timeoutMs <= kCachedEffectMaxDurationMs;
 }
 
+// Restrict cached FF_SINE slots to the three fixed short-burst durations so at
+// most 3 of CS40L26's 5 hardware BUZZGEN slots are pinned in cache, leaving 2
+// slots free for long on() vibrations.
+bool shouldCacheSine(int32_t timeoutMs) {
+  return timeoutMs == kSineTickDurationMs ||
+         timeoutMs == kSineClickDurationMs ||
+         timeoutMs == kSineHeavyDurationMs;
+}
+
+template <typename CacheMap>
+int uploadCachedFfEffect(int fd, CacheMap &cache,
+                         const typename CacheMap::key_type &key,
+                         ff_effect *effect) {
+  auto cached = cache.find(key);
+  if (cached != cache.end()) {
+    return cached->second;
+  }
+
+  // Playback stops the preceding effect before requesting a cache entry.
+  // Bound kernel FF slots as well as userspace memory.
+  if (cache.size() >= kEffectCacheMaxSize) {
+    auto victim = cache.begin();
+    if (TEMP_FAILURE_RETRY(ioctl(fd, EVIOCRMFF, victim->second)) < 0) {
+      return -errno;
+    }
+    cache.erase(victim);
+  }
+
+  if (TEMP_FAILURE_RETRY(ioctl(fd, EVIOCSFF, effect)) < 0) {
+    return -errno;
+  }
+
+  cache[key] = effect->id;
+  return effect->id;
+}
+
+int writePlayEvent(int fd, int16_t effectId) {
+  input_event play = {};
+  play.type = EV_FF;
+  play.code = effectId;
+  play.value = 1;
+
+  ssize_t written = TEMP_FAILURE_RETRY(write(fd, &play, sizeof(play)));
+  if (written != static_cast<ssize_t>(sizeof(play))) {
+    return -(written < 0 ? errno : EIO);
+  }
+  return 0;
+}
+
 bool testBit(int bit, const unsigned long *array) {
   return (array[bit / (sizeof(unsigned long) * 8)] &
           (1UL << (bit % (sizeof(unsigned long) * 8)))) != 0;
@@ -150,13 +200,13 @@ ndk::ScopedAStatus serviceError(int error) {
 } // namespace
 
 bool Vibrator::CachedEffectKey::operator<(const CachedEffectKey &other) const {
+  if (useSine != other.useSine) {
+    return useSine < other.useSine;
+  }
   if (waveformIndex != other.waveformIndex) {
     return waveformIndex < other.waveformIndex;
   }
-  if (durationMs != other.durationMs) {
-    return durationMs < other.durationMs;
-  }
-  return gainPct < other.gainPct;
+  return durationMs < other.durationMs;
 }
 
 Vibrator::Vibrator() {
@@ -293,30 +343,19 @@ void Vibrator::loadCalibrationLocked() {
   if (hasQ) {
     snprintf(hexBuf, sizeof(hexBuf), "%x", q);
     writeSysfsString(mSysfsDeviceDir + "/calibration/q_stored", hexBuf);
-    mQFactor = static_cast<float>(q) / 1024.0f;
+    // CS40L26 q_stored calibration register uses Q7.16 fixed-point format.
+    mQFactor = static_cast<float>(q) / 65536.0f;
   }
 
   ALOGI("CS40L26 calibration: redc=0x%x(%.3f ohm, ok=%d) f0=0x%x(%.2f Hz, ok=%d) "
         "q=0x%x(%.2f, ok=%d)",
-        redc, redc / 32768.0, hasRedc, f0, f0 / 16384.0, hasF0, q, q / 1024.0,
+        redc, redc / 32768.0, hasRedc, f0, f0 / 16384.0, hasF0, q, q / 65536.0,
         hasQ);
 }
 
 int Vibrator::uploadCachedWaveformLocked(const CachedEffectKey &key) {
-  auto cached = mEffectCache.find(key);
-  if (cached != mEffectCache.end()) {
+  if (auto cached = mEffectCache.find(key); cached != mEffectCache.end()) {
     return cached->second;
-  }
-
-  // Playback stops the preceding effect before requesting a cache entry.
-  // Bound kernel FF slots as well as userspace memory for continuously varying
-  // scales.
-  if (mEffectCache.size() >= kEffectCacheMaxSize) {
-    auto victim = mEffectCache.begin();
-    if (TEMP_FAILURE_RETRY(ioctl(mFd, EVIOCRMFF, victim->second)) < 0) {
-      return -errno;
-    }
-    mEffectCache.erase(victim);
   }
 
   int16_t customData[] = {
@@ -328,43 +367,72 @@ int Vibrator::uploadCachedWaveformLocked(const CachedEffectKey &key) {
   effect.type = FF_PERIODIC;
   effect.id = kInvalidEffect;
   effect.u.periodic.waveform = FF_CUSTOM;
-  effect.u.periodic.magnitude = key.gainPct;
+  // cs40l26 ignores magnitude for FF_CUSTOM RAM waves; FF_GAIN controls level.
+  effect.u.periodic.magnitude = kStrongGainPct;
   effect.u.periodic.custom_data = customData;
   effect.u.periodic.custom_len = std::size(customData);
   effect.replay.length = static_cast<uint16_t>(key.durationMs);
   effect.replay.delay = 0;
 
-  if (TEMP_FAILURE_RETRY(ioctl(mFd, EVIOCSFF, &effect)) < 0) {
-    int error = errno;
-    ALOGW("Failed to cache RAM waveform %u/%dms/%u%%: %s", key.waveformIndex,
-          key.durationMs, key.gainPct, strerror(error));
-    return -error;
+  int id = uploadCachedFfEffect(mFd, mEffectCache, key, &effect);
+  if (id < 0) {
+    ALOGW("Failed to cache RAM waveform %u/%dms: %s", key.waveformIndex,
+          key.durationMs, strerror(-id));
+    return id;
   }
 
-  mEffectCache[key] = effect.id;
-  ALOGI("Cached RAM waveform %u/%dms/%u%% as FF effect %d", key.waveformIndex,
-        key.durationMs, key.gainPct, effect.id);
-  return effect.id;
+  ALOGI("Cached RAM waveform %u/%dms as FF effect %d", key.waveformIndex,
+        key.durationMs, id);
+  return id;
+}
+
+int Vibrator::uploadCachedSineLocked(int32_t durationMs) {
+  const CachedEffectKey key = {true, 0, durationMs};
+  if (auto cached = mEffectCache.find(key); cached != mEffectCache.end()) {
+    return cached->second;
+  }
+
+  ff_effect effect = {};
+  effect.type = FF_PERIODIC;
+  effect.id = kInvalidEffect;
+  effect.u.periodic.waveform = FF_SINE;
+  effect.u.periodic.period = kBuzzPeriodMs;
+  effect.u.periodic.magnitude = kBuzzLevelMax;
+  effect.replay.length = static_cast<uint16_t>(durationMs);
+  effect.replay.delay = 0;
+
+  int id = uploadCachedFfEffect(mFd, mEffectCache, key, &effect);
+  if (id < 0) {
+    ALOGW("Failed to cache FF_SINE %dms burst: %s", durationMs,
+          strerror(-id));
+    return id;
+  }
+
+  ALOGI("Cached FF_SINE %dms burst as FF effect %d", durationMs, id);
+  return id;
 }
 
 void Vibrator::preloadCachedEffectsLocked() {
-  if (mPreloadedEffects || !mHasCustom) {
+  if (mPreloadedEffects || (!mHasCustom && !mHasSine)) {
     return;
   }
 
   mPreloadedEffects = true;
-  const std::array<CachedEffectKey, 7> kPreloadEffects = {{
-      {kWaveformClick, kGestureTickDurationMs, kLightGainPct},
-      {kWaveformClick, kGestureTickDurationMs, kMediumGainPct},
-      {kWaveformClick, kGestureTickDurationMs, kStrongGainPct},
-      {kWaveformClick, kGestureTickDurationMs, 80},
-      {kWaveformClick, kGestureTickDurationMs, kGestureTickGainPct},
-      {kWaveformClick, kGestureTickDurationMs, 100},
-      {kWaveformKeyboardTick, kKeyboardTickDurationMs, kKeyboardTickGainPct},
-  }};
-
-  for (const CachedEffectKey &key : kPreloadEffects) {
-    uploadCachedWaveformLocked(key);
+  if (mHasCustom) {
+    const std::array<CachedEffectKey, 4> kPreloadRamEffects = {{
+        {false, kWaveformClick, 40},
+        {false, kWaveformHeavy, 40},
+        {false, kWaveformKeyboardTick, kGestureTickDurationMs},
+        {false, kWaveformKeyboardTick, kKeyboardTickDurationMs},
+    }};
+    for (const CachedEffectKey &key : kPreloadRamEffects) {
+      uploadCachedWaveformLocked(key);
+    }
+  }
+  if (mHasSine) {
+    uploadCachedSineLocked(kSineTickDurationMs);
+    uploadCachedSineLocked(kSineClickDurationMs);
+    uploadCachedSineLocked(kSineHeavyDurationMs);
   }
 }
 
@@ -378,9 +446,9 @@ void Vibrator::eraseCachedEffectsLocked() {
     const CachedEffectKey &key = cachedEffect.first;
     int16_t effect = cachedEffect.second;
     if (TEMP_FAILURE_RETRY(ioctl(mFd, EVIOCRMFF, effect)) < 0) {
-      ALOGW("Failed to erase cached RAM waveform %u/%dms/%u%% effect %d: %s",
-            key.waveformIndex, key.durationMs, key.gainPct, effect,
-            strerror(errno));
+      ALOGW("Failed to erase cached %s %u/%dms effect %d: %s",
+            key.useSine ? "FF_SINE" : "RAM waveform", key.waveformIndex,
+            key.durationMs, effect, strerror(errno));
     }
   }
 
@@ -471,7 +539,7 @@ int Vibrator::playWaveformLocked(uint16_t waveformIndex, int32_t timeoutMs,
   }
 
   if (shouldCacheWaveform(waveformIndex, timeoutMs)) {
-    CachedEffectKey key = {waveformIndex, timeoutMs, gainPct};
+    CachedEffectKey key = {false, waveformIndex, timeoutMs};
     int effect = uploadCachedWaveformLocked(key);
     if (effect < 0) {
       return effect;
@@ -480,19 +548,13 @@ int Vibrator::playWaveformLocked(uint16_t waveformIndex, int32_t timeoutMs,
     mCurrentEffect = effect;
     mCurrentEffectCached = true;
 
-    input_event play = {};
-    play.type = EV_FF;
-    play.code = mCurrentEffect;
-    play.value = 1;
-
-    ssize_t written = TEMP_FAILURE_RETRY(write(mFd, &play, sizeof(play)));
-    if (written != static_cast<ssize_t>(sizeof(play))) {
-      int error = written < 0 ? errno : EIO;
+    int playRet = writePlayEvent(mFd, mCurrentEffect);
+    if (playRet != 0) {
       ALOGE("Failed to start cached RAM waveform %u effect %d: %s",
-            waveformIndex, mCurrentEffect, strerror(error));
+            waveformIndex, mCurrentEffect, strerror(-playRet));
       mCurrentEffect = kInvalidEffect;
       mCurrentEffectCached = false;
-      return -error;
+      return playRet;
     }
 
     return 0;
@@ -507,7 +569,7 @@ int Vibrator::playWaveformLocked(uint16_t waveformIndex, int32_t timeoutMs,
   effect.type = FF_PERIODIC;
   effect.id = kInvalidEffect;
   effect.u.periodic.waveform = FF_CUSTOM;
-  effect.u.periodic.magnitude = gainPct;
+  effect.u.periodic.magnitude = kStrongGainPct;
   effect.u.periodic.custom_data = customData;
   effect.u.periodic.custom_len = std::size(customData);
   effect.replay.length = static_cast<uint16_t>(timeoutMs);
@@ -523,18 +585,12 @@ int Vibrator::playWaveformLocked(uint16_t waveformIndex, int32_t timeoutMs,
   mCurrentEffect = effect.id;
   mCurrentEffectCached = false;
 
-  input_event play = {};
-  play.type = EV_FF;
-  play.code = mCurrentEffect;
-  play.value = 1;
-
-  ssize_t written = TEMP_FAILURE_RETRY(write(mFd, &play, sizeof(play)));
-  if (written != static_cast<ssize_t>(sizeof(play))) {
-    int error = written < 0 ? errno : EIO;
+  int playRet = writePlayEvent(mFd, mCurrentEffect);
+  if (playRet != 0) {
     ALOGE("Failed to start RAM waveform %u effect %d: %s", waveformIndex,
-          mCurrentEffect, strerror(error));
+          mCurrentEffect, strerror(-playRet));
     eraseEffectLocked();
-    return -error;
+    return playRet;
   }
 
   return 0;
@@ -562,6 +618,27 @@ int Vibrator::playSineLocked(int32_t timeoutMs, uint8_t level) {
     return ret;
   }
 
+  if (shouldCacheSine(timeoutMs)) {
+    int effect = uploadCachedSineLocked(timeoutMs);
+    if (effect < 0) {
+      return effect;
+    }
+
+    mCurrentEffect = effect;
+    mCurrentEffectCached = true;
+
+    int playRet = writePlayEvent(mFd, mCurrentEffect);
+    if (playRet != 0) {
+      ALOGE("Failed to start cached FF_SINE %dms effect %d: %s", timeoutMs,
+            mCurrentEffect, strerror(-playRet));
+      mCurrentEffect = kInvalidEffect;
+      mCurrentEffectCached = false;
+      return playRet;
+    }
+
+    return 0;
+  }
+
   ff_effect effect = {};
   effect.type = FF_PERIODIC;
   effect.id = kInvalidEffect;
@@ -582,30 +659,25 @@ int Vibrator::playSineLocked(int32_t timeoutMs, uint8_t level) {
   mCurrentEffect = effect.id;
   mCurrentEffectCached = false;
 
-  input_event play = {};
-  play.type = EV_FF;
-  play.code = mCurrentEffect;
-  play.value = 1;
-
-  ssize_t written = TEMP_FAILURE_RETRY(write(mFd, &play, sizeof(play)));
-  if (written != static_cast<ssize_t>(sizeof(play))) {
-    int error = written < 0 ? errno : EIO;
-    ALOGE("Failed to start FF effect %d: %s", mCurrentEffect, strerror(error));
+  int playRet = writePlayEvent(mFd, mCurrentEffect);
+  if (playRet != 0) {
+    ALOGE("Failed to start FF effect %d: %s", mCurrentEffect,
+          strerror(-playRet));
     eraseEffectLocked();
-    return -error;
+    return playRet;
   }
 
   return 0;
 }
 
 int Vibrator::playHapticLocked(uint16_t waveformIndex, int32_t timeoutMs,
-                               uint8_t gainPct) {
-  if (waveformIndex == kWaveformLong && mHasSine) {
+                               uint8_t gainPct, bool useSine) {
+  if ((useSine || waveformIndex == kWaveformLong) && mHasSine) {
     int ret = playSineLocked(timeoutMs, gainPct);
     if (ret == 0 || ret == -ENODEV) {
       return ret;
     }
-    ALOGW("Falling back to RAM long waveform %u after FF_SINE error: %s",
+    ALOGW("Falling back to RAM waveform %u after FF_SINE error: %s",
           waveformIndex, strerror(-ret));
   }
 
@@ -760,7 +832,11 @@ int Vibrator::startSequenceLocked(
   if (!pulses.empty() && !openInputLocked())
     return -ENODEV;
   mSawIdle = readVibeState() == 0;
-  if (pulses.size() > 1) {
+  const bool canUseOwt =
+      pulses.size() > 1 &&
+      std::none_of(pulses.begin(), pulses.end(),
+                   [](const Pulse &pulse) { return pulse.useSine; });
+  if (canUseOwt) {
     ret = playCompositionLocked(pulses, durationMs);
     if (ret == 0) {
       mHardwareSequence = true;
@@ -785,8 +861,8 @@ int Vibrator::startSequenceLocked(
   size_t nextPulse = 0;
   if (!pulses.empty() && pulses.front().startMs == 0) {
     const auto &pulse = pulses.front();
-    ret =
-        playHapticLocked(pulse.waveformIndex, pulse.durationMs, pulse.gainPct);
+    ret = playHapticLocked(pulse.waveformIndex, pulse.durationMs, pulse.gainPct,
+                           pulse.useSine);
     if (ret != 0) {
       eraseEffectLocked();
       return ret;
@@ -845,7 +921,7 @@ void Vibrator::workerLoop() {
       const auto pulse = mPulses[mNextPulse++];
       mSawIdle = readVibeState() == 0;
       int ret = playHapticLocked(pulse.waveformIndex, pulse.durationMs,
-                                 pulse.gainPct);
+                                 pulse.gainPct, pulse.useSine);
       if (ret != 0) {
         ALOGE("Failed to play composed pulse: %s", strerror(-ret));
         // Terminate the failed sequence and release the framework's completion
@@ -873,7 +949,24 @@ void Vibrator::workerLoop() {
   }
 }
 
-int32_t Vibrator::durationForEffect(Effect effect) const {
+int32_t Vibrator::durationForEffect(Effect effect, HapticsStyle style) const {
+  if (useSineForEffect(effect, style)) {
+    switch (effect) {
+    case Effect::TICK:
+    case Effect::TEXTURE_TICK:
+      return kSineTickDurationMs;
+    case Effect::CLICK:
+    case Effect::POP:
+      return kSineClickDurationMs;
+    case Effect::DOUBLE_CLICK:
+      return kDoubleClickPeriodMs + kSineClickDurationMs;
+    case Effect::HEAVY_CLICK:
+    case Effect::THUD:
+      return kSineHeavyDurationMs;
+    default:
+      return 0;
+    }
+  }
   switch (effect) {
   case Effect::CLICK:
     return 40;
@@ -893,34 +986,57 @@ int32_t Vibrator::durationForEffect(Effect effect) const {
   }
 }
 
-uint16_t Vibrator::waveformForEffect(Effect effect) const {
+uint16_t Vibrator::waveformForEffect(Effect effect, HapticsStyle style) const {
   switch (effect) {
-  case Effect::CLICK:
-  case Effect::DOUBLE_CLICK:
-    return kWaveformClick;
   case Effect::HEAVY_CLICK:
+  case Effect::THUD:
     return kWaveformHeavy;
   case Effect::TICK:
   case Effect::TEXTURE_TICK:
-    return kWaveformClick;
-  case Effect::THUD:
-    return kWaveformThud;
+    return style == HapticsStyle::kCrisp ? kWaveformKeyboardTick
+                                         : kWaveformClick;
+  case Effect::CLICK:
+  case Effect::DOUBLE_CLICK:
   case Effect::POP:
-    return kWaveformQuickFall;
   default:
-    return kWaveformShort;
+    return kWaveformClick;
   }
 }
 
-uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength) const {
+bool Vibrator::useSineForEffect(Effect effect, HapticsStyle style) const {
+  if (!mHasSine) {
+    return false;
+  }
+  if (style == HapticsStyle::kCrisp) {
+    switch (effect) {
+    case Effect::CLICK:
+    case Effect::DOUBLE_CLICK:
+    case Effect::TICK:
+    case Effect::THUD:
+    case Effect::POP:
+    case Effect::HEAVY_CLICK:
+    case Effect::TEXTURE_TICK:
+      return true;
+    default:
+      return false;
+    }
+  }
+  if (style == HapticsStyle::kBalanced) {
+    return effect == Effect::HEAVY_CLICK || effect == Effect::THUD;
+  }
+  return false;
+}
+
+uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength,
+                                const HapticsTuning &tuning) const {
   if (effect == Effect::TICK || effect == Effect::TEXTURE_TICK) {
     switch (strength) {
     case EffectStrength::LIGHT:
-      return tuneGain(75, 1.0f);
+      return tuneGain(75, 1.0f, tuning);
     case EffectStrength::MEDIUM:
-      return tuneGain(90, 1.0f);
+      return tuneGain(90, 1.0f, tuning);
     case EffectStrength::STRONG:
-      return tuneGain(kGestureTickGainPct, 1.0f);
+      return tuneGain(kGestureTickGainPct, 1.0f, tuning);
     default:
       return 0;
     }
@@ -942,10 +1058,6 @@ uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength) const {
   }
 
   switch (effect) {
-  case Effect::TICK:
-  case Effect::TEXTURE_TICK:
-    gain -= 5;
-    break;
   case Effect::POP:
     gain -= 5;
     break;
@@ -963,7 +1075,7 @@ uint8_t Vibrator::gainForEffect(Effect effect, EffectStrength strength) const {
     gain = 100;
   }
 
-  return tuneGain(static_cast<uint8_t>(gain), 1.0f);
+  return tuneGain(static_cast<uint8_t>(gain), 1.0f, tuning);
 }
 
 int32_t Vibrator::durationForPrimitive(CompositePrimitive primitive) const {
@@ -987,27 +1099,42 @@ int32_t Vibrator::durationForPrimitive(CompositePrimitive primitive) const {
   }
 }
 
-uint16_t Vibrator::waveformForPrimitive(CompositePrimitive primitive) const {
+uint16_t Vibrator::waveformForPrimitive(CompositePrimitive primitive,
+                                          HapticsStyle style) const {
   switch (primitive) {
-  case CompositePrimitive::CLICK:
-    return kWaveformClick;
   case CompositePrimitive::THUD:
     return kWaveformThud;
   case CompositePrimitive::QUICK_RISE:
     return kWaveformQuickRise;
-  case CompositePrimitive::QUICK_FALL:
-    return kWaveformQuickFall;
   case CompositePrimitive::LIGHT_TICK:
-    return kWaveformClick;
+    return style == HapticsStyle::kCrisp ? kWaveformKeyboardTick
+                                         : kWaveformClick;
   case CompositePrimitive::LOW_TICK:
     return kWaveformKeyboardTick;
+  case CompositePrimitive::CLICK:
+  case CompositePrimitive::QUICK_FALL:
   default:
-    return kWaveformShort;
+    return kWaveformClick;
   }
 }
 
-uint8_t Vibrator::gainForPrimitive(CompositePrimitive primitive,
-                                   float scale) const {
+bool Vibrator::useSineForPrimitive(CompositePrimitive primitive,
+                                   HapticsStyle style, bool enhance) const {
+  if (!mHasSine) {
+    return false;
+  }
+  if (style == HapticsStyle::kCrisp) {
+    return primitive != CompositePrimitive::NOOP;
+  }
+  if (style == HapticsStyle::kBalanced) {
+    return primitive == CompositePrimitive::THUD ||
+           (enhance && primitive == CompositePrimitive::CLICK);
+  }
+  return false;
+}
+
+uint8_t Vibrator::gainForPrimitive(CompositePrimitive primitive, float scale,
+                                   const HapticsTuning &tuning) const {
   if (scale <= 0.0f || primitive == CompositePrimitive::NOOP) {
     return 0;
   }
@@ -1029,29 +1156,40 @@ uint8_t Vibrator::gainForPrimitive(CompositePrimitive primitive,
     break;
   }
 
-  return tuneGain(static_cast<uint8_t>(fullScaleGain), scale);
+  return tuneGain(static_cast<uint8_t>(fullScaleGain), scale, tuning);
 }
 
-uint8_t Vibrator::tuneGain(uint8_t fullScaleGain, float scale) const {
-  if (scale <= 0.0f)
-    return 0;
-  const std::string style = ::android::base::GetProperty(
+Vibrator::HapticsTuning Vibrator::readHapticsTuning() const {
+  const std::string rawStyle = ::android::base::GetProperty(
       "persist.sys.haotian.haptics.style", "balanced");
+  HapticsStyle style = HapticsStyle::kBalanced;
+  if (rawStyle == "soft") {
+    style = HapticsStyle::kSoft;
+  } else if (rawStyle == "crisp") {
+    style = HapticsStyle::kCrisp;
+  }
   const bool enhance = ::android::base::GetBoolProperty(
       "persist.sys.haotian.haptics.enhance", true);
   const int strengthPct = std::clamp(
       ::android::base::GetIntProperty("persist.sys.haotian.haptics.strength",
                                       kDefaultStrengthPct),
       10, 100);
-  const float multiplier = style == "soft"    ? 0.85f
-                           : style == "crisp" ? 1.15f
-                                              : 1.0f;
+  return {style, enhance, strengthPct};
+}
+
+uint8_t Vibrator::tuneGain(uint8_t fullScaleGain, float scale,
+                           const HapticsTuning &tuning) const {
+  if (scale <= 0.0f)
+    return 0;
+  // Keep Balanced and Crisp un-attenuated at 100% strength while Soft retains
+  // gentle headroom below them.
+  const float multiplier = tuning.style == HapticsStyle::kSoft ? 0.78f : 1.00f;
   // Continuous, monotonic compression preserves silence and ramp ordering.
   // Unlike a fixed minimum gain, this does not flatten all quiet primitives.
   const float response =
-      std::pow(std::clamp(scale, 0.0f, 1.0f), enhance ? 0.5f : 1.0f);
+      std::pow(std::clamp(scale, 0.0f, 1.0f), tuning.enhance ? 0.5f : 1.0f);
   const float scaled =
-      fullScaleGain * (strengthPct / 100.0f) * multiplier * response;
+      fullScaleGain * (tuning.strengthPct / 100.0f) * multiplier * response;
   return static_cast<uint8_t>(std::clamp(std::lround(scaled), 1L, 100L));
 }
 
@@ -1059,9 +1197,13 @@ ndk::ScopedAStatus Vibrator::getCapabilities(int32_t *_aidl_return) {
   std::lock_guard lock(mLock);
   openInputLocked();
   *_aidl_return = IVibrator::CAP_ON_CALLBACK | IVibrator::CAP_PERFORM_CALLBACK |
-                  IVibrator::CAP_COMPOSE_EFFECTS;
+                  IVibrator::CAP_COMPOSE_EFFECTS |
+                  IVibrator::CAP_GET_RESONANT_FREQUENCY;
   if (mHasGain) {
     *_aidl_return |= IVibrator::CAP_AMPLITUDE_CONTROL;
+  }
+  if (mQFactor > 0.0f) {
+    *_aidl_return |= IVibrator::CAP_GET_Q_FACTOR;
   }
   return ndk::ScopedAStatus::ok();
 }
@@ -1078,9 +1220,10 @@ Vibrator::on(int32_t timeoutMs,
   if (timeoutMs <= 0 || timeoutMs > kMaxTimeoutMs) {
     return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
   }
+  const HapticsTuning tuning = readHapticsTuning();
   std::lock_guard lock(mLock);
   int ret = startSequenceLocked(
-      {{0, kWaveformLong, timeoutMs, tuneGain(kStrongGainPct, 1.0f)}},
+      {{0, kWaveformLong, timeoutMs, tuneGain(kStrongGainPct, 1.0f, tuning)}},
       timeoutMs, callback);
   return ret == 0 ? ndk::ScopedAStatus::ok() : serviceError(ret);
 }
@@ -1089,22 +1232,27 @@ ndk::ScopedAStatus
 Vibrator::perform(Effect effect, EffectStrength strength,
                   const std::shared_ptr<IVibratorCallback> &callback,
                   int32_t *_aidl_return) {
-  int32_t durationMs = durationForEffect(effect);
-  uint16_t waveformIndex = waveformForEffect(effect);
-  uint8_t gainPct = gainForEffect(effect, strength);
+  const HapticsTuning tuning = readHapticsTuning();
+  std::lock_guard lock(mLock);
+  openInputLocked();
+  const int32_t durationMs = durationForEffect(effect, tuning.style);
+  const uint16_t waveformIndex = waveformForEffect(effect, tuning.style);
+  const uint8_t gainPct = gainForEffect(effect, strength, tuning);
+  const bool useSine = useSineForEffect(effect, tuning.style);
   if (durationMs == 0 || gainPct == 0) {
     return unsupported();
   }
 
+  const int32_t pulseDurationMs =
+      effect == Effect::DOUBLE_CLICK
+          ? (useSine ? kSineClickDurationMs : kDoubleClickPulseMs)
+          : durationMs;
   std::vector<Pulse> pulses = {
-      {0, waveformIndex,
-       effect == Effect::DOUBLE_CLICK ? kDoubleClickPulseMs : durationMs,
-       gainPct}};
+      {0, waveformIndex, pulseDurationMs, gainPct, useSine}};
   if (effect == Effect::DOUBLE_CLICK) {
-    pulses.push_back(
-        {kDoubleClickPeriodMs, waveformIndex, kDoubleClickPulseMs, gainPct});
+    pulses.push_back({kDoubleClickPeriodMs, waveformIndex, pulseDurationMs,
+                      gainPct, useSine});
   }
-  std::lock_guard lock(mLock);
   int ret = startSequenceLocked(std::move(pulses), durationMs, callback);
   if (ret != 0) {
     *_aidl_return = 0;
@@ -1126,6 +1274,7 @@ ndk::ScopedAStatus Vibrator::setAmplitude(float amplitude) {
   if (!std::isfinite(amplitude) || amplitude <= 0.0f || amplitude > 1.0f) {
     return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
   }
+  const HapticsTuning tuning = readHapticsTuning();
   std::lock_guard lock(mLock);
   if (!openInputLocked()) {
     return serviceError(ENODEV);
@@ -1135,7 +1284,7 @@ ndk::ScopedAStatus Vibrator::setAmplitude(float amplitude) {
   }
   // This Xiaomi CS40L26 driver accepts percent gains, not evdev's usual 0xffff.
   // Match on() at amplitude=1, including the selected device-wide profile.
-  const auto gain = tuneGain(kStrongGainPct, amplitude);
+  const auto gain = tuneGain(kStrongGainPct, amplitude, tuning);
   int ret = setGainLocked(gain);
   return ret == 0 ? ndk::ScopedAStatus::ok() : serviceError(ret);
 }
@@ -1181,31 +1330,55 @@ Vibrator::compose(const std::vector<CompositeEffect> &composite,
     return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
   }
 
-  int32_t totalDurationMs = 0;
-  std::vector<Pulse> pulses;
-  pulses.reserve(composite.size());
   for (const CompositeEffect &effect : composite) {
     if (effect.delayMs < 0 || effect.delayMs > kComposeDelayMaxMs ||
         !std::isfinite(effect.scale) || effect.scale < 0.0f ||
         effect.scale > 1.0f) {
       return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
-
-    int32_t primitiveDuration = durationForPrimitive(effect.primitive);
     if (effect.primitive != CompositePrimitive::NOOP &&
-        primitiveDuration == 0) {
+        durationForPrimitive(effect.primitive) == 0) {
       return unsupported();
+    }
+  }
+
+  const HapticsTuning tuning = readHapticsTuning();
+  std::lock_guard lock(mLock);
+  openInputLocked();
+  int32_t totalDurationMs = 0;
+  std::vector<Pulse> pulses;
+  pulses.reserve(composite.size());
+  for (const CompositeEffect &effect : composite) {
+    const int32_t ramDuration = durationForPrimitive(effect.primitive);
+    const bool useSine =
+        useSineForPrimitive(effect.primitive, tuning.style, tuning.enhance);
+    int32_t primitiveDuration = ramDuration;
+    if (useSine) {
+      switch (effect.primitive) {
+      case CompositePrimitive::LIGHT_TICK:
+      case CompositePrimitive::LOW_TICK:
+        primitiveDuration = kSineTickDurationMs;
+        break;
+      case CompositePrimitive::THUD:
+        primitiveDuration = kSineHeavyDurationMs;
+        break;
+      default:
+        primitiveDuration = kSineClickDurationMs;
+        break;
+      }
     }
 
     totalDurationMs += effect.delayMs;
-    uint8_t gainPct = gainForPrimitive(effect.primitive, effect.scale);
+    uint8_t gainPct =
+        gainForPrimitive(effect.primitive, effect.scale, tuning);
     if (gainPct > 0) {
-      pulses.push_back({totalDurationMs, waveformForPrimitive(effect.primitive),
-                        primitiveDuration, gainPct});
+      pulses.push_back(
+          {totalDurationMs,
+           waveformForPrimitive(effect.primitive, tuning.style),
+           primitiveDuration, gainPct, useSine});
     }
     totalDurationMs += primitiveDuration;
   }
-  std::lock_guard lock(mLock);
   int ret = startSequenceLocked(std::move(pulses), totalDurationMs, callback);
   return ret == 0 ? ndk::ScopedAStatus::ok() : serviceError(ret);
 }

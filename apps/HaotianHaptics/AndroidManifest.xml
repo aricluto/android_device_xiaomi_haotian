@@ -6,7 +6,7 @@
         android:label="@string/app_name"
         android:allowBackup="false"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SubSettingsBase.Expressive">
+        android:theme="@style/Theme.SubSettingsBase">
         <activity
             android:name=".HapticsSettingsActivity"
             android:exported="true"
@@ -17,6 +17,10 @@
             </intent-filter>
             <meta-data android:name="com.android.settings.category"
                 android:value="com.android.settings.category.ia.sound" />
+            <meta-data android:name="com.android.settings.icon"
+                android:resource="@drawable/ic_settings_haptics" />
+            <meta-data android:name="com.android.settings.icon_tintable"
+                android:value="true" />
             <meta-data android:name="com.android.settings.summary"
                 android:resource="@string/settings_summary" />
             <meta-data android:name="com.android.settings.order" android:value="-104" />
