@@ -4,6 +4,8 @@
 
 Device configuration for building **Android 17 / LineageOS 24.0** on the **Xiaomi 15 Pro (`haotian`)**, targeting the HyperOS 4 (`OS4.0.4.0.XOBCNXM`) firmware baseline.
 
+> **Branch layout**: this branch (`lineage-24.0`) is the LineageOS 24.0 variant, and the local manifest below pins the device trees to it. The Neoteric CLO bring-up lives on `neoteric-cnb` and keeps its own README/manifest.
+
 ## Device Specifications
 
 | Feature | Specification |
