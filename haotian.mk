@@ -6,6 +6,7 @@
 
 # Neoteric/QCOM common needs this before the product config is parsed
 TARGET_BOARD_PLATFORM := sun
+TARGET_COMMON_QTI_COMPONENTS += perf
 
 # Inherit from products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
