@@ -24,6 +24,10 @@ dontaudit hal_hypsys_vendor vfat:file write;
 
 # --- GMS performance calls run in the versioned priv-app domain (priv_app_36) on Android 17.
 hal_client_domain(priv_app_36, vendor_hal_qspmhal)
+binder_call(priv_app_36, vendor_hal_perf_default)
+binder_call(devicesettings_app, vendor_hal_perf_default)
+allow priv_app_36 vendor_hal_perf2_service:service_manager find;
+allow devicesettings_app vendor_hal_perf2_service:service_manager find;
 
 # --- Camera/MDP and composer touch vendor paths the QCOM policy leaves out.
 dontaudit hal_camera_default shell_data_file:dir search;
@@ -68,3 +72,67 @@ dontaudit hal_misyscore_default self:capability fowner;
 dontaudit vendor_modprobe self:key write;
 dontaudit kernel self:capability net_bind_service;
 dontaudit hal_hypsys_vendor appdomain_tmpfs:file r_file_perms;
+
+# --- Display feature prop is read by several plat/system domains.
+get_prop(priv_app_36, vendor_displayfeature_prop)
+get_prop(system_app, vendor_displayfeature_prop)
+get_prop(bootanim, vendor_displayfeature_prop)
+get_prop(surfaceflinger, vendor_displayfeature_prop)
+get_prop(gmscore_app, vendor_displayfeature_prop)
+get_prop(untrusted_app_34, vendor_displayfeature_prop)
+
+# --- Location daemons share fds with the vendor_location domain.
+allow vendor_location_xtra_daemon vendor_location:fd use;
+allow vendor_location_lowi_server vendor_location:fd use;
+
+# --- Power HAL talks to composer and the vnddisplayconfig service.
+binder_call(hal_power_default, hal_graphics_composer_default)
+allow hal_power_default vendor_hal_vnddisplayconfig_service:service_manager find;
+
+# --- Health HAL reads the SOC name prop.
+get_prop(hal_health_default, vendor_soc_name_prop)
+
+# --- Hypsys reads generic sysfs nodes.
+allow hal_hypsys_vendor sysfs:file r_file_perms;
+
+# --- vold scans the vendor qmcs/spunvm dirs.
+allow vold vendor_qmcs_file:dir { ioctl open read };
+allow vold vendor_spunvm_file:dir { ioctl open read };
+
+# --- Noise: vendor init scans, widevine probing, system_server prop reads.
+dontaudit vendor_init cache_file:dir { open read search };
+dontaudit vendor_init cache_file:file getattr;
+dontaudit vendor_init update_engine_log_data_file:dir { getattr open read search };
+dontaudit vendor_init update_engine_log_data_file:file getattr;
+dontaudit hal_drm_widevine shell_exec:file { execute_no_trans open read };
+dontaudit hal_drm_widevine package_service:service_manager find;
+dontaudit system_server vendor_default_prop:file r_file_perms;
+dontaudit batterysecret sysfs:file r_file_perms;
+dontaudit vendor_ssr_setup sysfs:file open;
+
+# --- Remaining boot-time denials (round 3).
+binder_call(mediaprovider, vendor_hal_perf_default)
+allow mediaprovider vendor_hal_perf2_service:service_manager find;
+binder_call(rkpdapp, vendor_hal_perf_default)
+get_prop(gmscore_app, vendor_default_prop)
+get_prop(system_server, vendor_displayfeature_prop)
+get_prop(priv_app_36, adaptive_haptics_prop)
+allow vendor_cacertservice_app system_data_file:dir { add_name create };
+dontaudit hal_drm_widevine shell_exec:file { execute execute_no_trans getattr map open read };
+dontaudit hal_drm_widevine system_file:file { execute getattr open read };
+dontaudit vendor_qti_init_shell default_prop:file r_file_perms;
+
+# --- Camera path (enforcing smoke test).
+get_prop(cameraserver, vendor_displayfeature_prop)
+allow hal_camera_default fs_bpf:dir search;
+allow miuicamera_app vendor_qdsp_device:chr_file rw_file_perms;
+dontaudit miuicamera_app zygote:unix_stream_socket getopt;
+
+# --- Round 4: boot-time leftovers.
+get_prop(priv_app_36, vendor_default_prop)
+binder_call(hal_drm_widevine, system_server)
+binder_call(system_server, hal_drm_widevine)
+allow hal_drm_widevine system_server:fd use;
+allow system_server hal_drm_widevine:fd use;
+allow system_server hal_drm_widevine:fifo_file write;
+dontaudit hal_drm_widevine system_file:file { execute execute_no_trans map };

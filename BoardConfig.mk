@@ -16,12 +16,9 @@ TARGET_OTA_ASSERT_DEVICE := haotian
 BOARD_EXT4_SHARE_DUP_BLOCKS := true
 
 # Sepolicy
-# Device sepolicy depends on the Lineage policy types; left disabled for now.
-# BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
-# Device sepolicy depends on the Lineage policy types; left disabled for now.
-# SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/public
-# Device sepolicy depends on the Lineage policy types; left disabled for now.
-# SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
 
 # Display
 TARGET_SCREEN_DENSITY := 560

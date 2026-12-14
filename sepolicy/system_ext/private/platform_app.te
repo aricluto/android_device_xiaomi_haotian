@@ -1,2 +1,1 @@
-# SystemUI (platform_app) updates expressive bootanimation dynamic colors.
-set_prop(platform_app, bootanim_color_prop)
+set_prop(platform_app, bootanim_system_prop)
