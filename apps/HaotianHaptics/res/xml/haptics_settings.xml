@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+    <Preference
+        android:key="touch_disabled_notice"
+        android:summary="@string/touch_disabled_notice"
+        android:selectable="false"
+        app:isPreferenceVisible="false" />
     <Preference android:key="scope" android:summary="@string/scope_summary" android:selectable="false" />
     <SeekBarPreference
         android:key="strength"
         android:title="@string/strength_title"
-        android:defaultValue="80"
+        android:defaultValue="100"
         android:max="100"
         app:min="10"
-        app:seekBarIncrement="1"
-        app:showSeekBarValue="false"
+        app:seekBarIncrement="5"
+        app:showSeekBarValue="true"
         app:updatesContinuously="false"
         android:persistent="false" />
     <ListPreference android:key="style" android:title="@string/style_title"
@@ -21,6 +26,7 @@
     <PreferenceCategory android:title="@string/previews_title">
         <Preference android:summary="@string/preview_summary" android:selectable="false" />
         <Preference android:key="click" android:title="@string/preview_click" />
+        <Preference android:key="heavy_click" android:title="@string/preview_heavy_click" />
         <Preference android:key="tick" android:title="@string/preview_tick" />
         <Preference android:key="ramp" android:title="@string/preview_ramp" />
         <Preference android:key="waveform" android:title="@string/preview_waveform" />

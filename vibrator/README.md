@@ -20,27 +20,40 @@ not physical settling or a measured acceleration.
 
 Primitive scaling is monotonic, with zero producing silence and nonzero scales
 quantized to the driver's integer gain steps. Full-scale LIGHT_TICK and LOW_TICK
-retain gains of 80 and 75 in the balanced profile. By default, a square-root
-response makes quiet requests more noticeable without flattening their scale
-ordering. Disabling subtle-feedback enhancement restores a linear response.
-Soft/balanced/crisp multiply gains by 0.8/1.0/1.1, capped at 92 percent. These
-are strength profiles, not different waveform shapes or measured acceleration
-curves. Quantization and the motor's perceptual threshold still require testing.
+both retain a baseline gain of 100 before tuning. Default strength is 100%, with
+Soft/Balanced/Crisp multiplying gains by 0.78/1.00/1.00 so Balanced and Crisp
+run with zero artificial attenuation while Soft preserves gentle headroom. By
+default, a square-root response (`enhance=true`) makes quiet requests more
+noticeable without flattening scale ordering; disabling it restores a linear
+response.
+
+Stock `cs40l26.bin` RAM waves (`wave[1]`/`wave[3]` peak at 67/127 = 52.8% FS over
+10.2 ms, `wave[7]` at 37.0%, `wave[8]` at 28.3%) are significantly quieter than
+DVL-limited `FF_SINE` (`BUZZGEN`, 125 Hz, 67% DVL ceiling = 47.4% continuous RMS).
+Accordingly, `FF_SINE` is used for continuous `on()` requests and for strong
+short bursts (12 ms ticks, 16 ms clicks/pops, 24 ms heavy/thud): Balanced routes
+heavy/thud effects and enhanced primitive clicks to `FF_SINE`, Crisp routes all
+supported predefined effects and non-NOOP primitives to `FF_SINE` bursts, and Soft
+stays on damped RAM waveforms (`wave[1]`/`wave[3]`/`wave[7]`). Each request reads
+a single `HapticsTuning` snapshot (`style`, `enhance`, `strength`), and preloading
+caches both unique RAM entries and the 3 fixed `FF_SINE` burst durations (at
+most 3 of CS40L26's 5 `BUZZGEN` hardware slots, leaving 2 slots free for `on()`).
 
 The platform-signed `HaotianHaptics` system_ext app adds a tile to Sound settings,
 with English, Simplified Chinese and Traditional Chinese resources. Its dedicated
-SELinux domain writes only the two `persist.sys.haotian.haptics.*` tuning
-properties; the vendor HAL reads them. Changes apply to subsequent requests
-(or amplitude updates), without restarting the HAL. Only the system user can
-change these device-wide values. Previews use normal touch-vibration policy and
-are cancelled when leaving the page. No system intensity/switch is overridden.
+SELinux domain writes only the three `persist.sys.haotian.haptics.*` tuning
+properties (`style`, `enhance`, `strength`); the vendor HAL reads them. Changes
+apply to subsequent requests (or amplitude updates), without restarting the HAL.
+Only the system user can change these device-wide values. Previews use normal
+touch-vibration policy and are cancelled when leaving the page. No system
+intensity/switch is overridden.
 
 Framework `PRIMITIVE_TICK` and HAL `CompositePrimitive::LIGHT_TICK` are the same
 primitive (ID 7). It was already supported; no additional TICK enum is required.
-SPIN and SLOW_RISE remain unsupported until appropriate waveforms are verified.
-Frequency/PWLE and external-control capabilities are also not advertised.
-Predefined TICK and TEXTURE_TICK retain their existing waveform tuning; changing
-their physical distinction requires listening/feel tests on the device.
+Factory `q_stored` calibration uses CS40L26 Q7.16 format (`q / 65536.0f`), and
+`getCapabilities()` advertises `CAP_GET_RESONANT_FREQUENCY` plus `CAP_GET_Q_FACTOR`
+(when factory Q calibration is present). SPIN, SLOW_RISE, PWLE, and external
+control remain unsupported.
 
 ## Sequence lifecycle
 
@@ -49,9 +62,10 @@ clock. A new valid request or `off()` clears the previous pending sequence under
 the device lock. Destruction cancels playback and joins the worker before closing
 the input file descriptor. No detached threads retain the HAL object.
 
-Multiple audible pulses first use the CS40L26 composite OWT format, uploading
-the whole sequence once so the firmware owns inter-pulse timing. RAM IDs remain
-the existing Xiaomi mappings. Initial silence, inter-pulse delays and trailing
+Multiple RAM-only audible pulses first use the CS40L26 composite OWT format,
+uploading the whole sequence once so the firmware owns inter-pulse timing. Any
+sequence containing an `FF_SINE` burst skips OWT and uses serialized software
+playback so `BUZZGEN` bursts execute sequentially. Initial silence, inter-pulse delays and trailing
 silence are retained; zero-scale primitives contribute their duration as silence.
 The encoding follows the public Google CS40L26 implementation, but compatibility
 with this firmware still needs verification. If upload or playback submission
@@ -87,8 +101,9 @@ Existing installed-HAL playback and kernel traces informed these changes. The
 new source has only been statically reviewed: it has not been compiled, installed
 or played on hardware. Validate the resulting binary with:
 
-1. `adb shell dumpsys vibrator_manager`: verify amplitude control and primitive
-   IDs, including ID 7. No SPIN or PWLE capability should appear.
+1. `adb shell dumpsys vibrator_manager`: verify amplitude control, resonant
+   frequency (~130 Hz), Q-factor (~10.4), and primitive IDs including ID 7.
+   No SPIN or PWLE capability should appear.
 2. Compare a long one-shot and a waveform with ascending/descending nonzero
    amplitudes. Timing must remain stable while intensity changes. Repeat with
    touch intensity settings at low, medium and high.

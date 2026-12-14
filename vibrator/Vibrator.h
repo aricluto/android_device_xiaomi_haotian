@@ -70,25 +70,33 @@ public:
               const std::shared_ptr<IVibratorCallback> &callback) override;
 
 private:
+  enum class HapticsStyle { kSoft, kBalanced, kCrisp };
+  struct HapticsTuning {
+    HapticsStyle style;
+    bool enhance;
+    int strengthPct;
+  };
   struct CachedEffectKey {
+    bool useSine;
     uint16_t waveformIndex;
     int32_t durationMs;
-    uint8_t gainPct;
 
     bool operator<(const CachedEffectKey &other) const;
   };
 
+  HapticsTuning readHapticsTuning() const;
   bool openInputLocked();
   void loadCalibrationLocked();
   int setGainLocked(uint8_t gainPct);
   int uploadCachedWaveformLocked(const CachedEffectKey &key);
+  int uploadCachedSineLocked(int32_t durationMs);
   void preloadCachedEffectsLocked();
   void eraseCachedEffectsLocked();
   int playWaveformLocked(uint16_t waveformIndex, int32_t timeoutMs,
                          uint8_t gainPct);
   int playSineLocked(int32_t timeoutMs, uint8_t level);
   int playHapticLocked(uint16_t waveformIndex, int32_t timeoutMs,
-                       uint8_t gainPct);
+                       uint8_t gainPct, bool useSine = false);
   int eraseEffectLocked();
   int readVibeState() const;
   struct Pulse {
@@ -96,22 +104,30 @@ private:
     uint16_t waveformIndex;
     int32_t durationMs;
     uint8_t gainPct;
+    bool useSine = false;
   };
   int playCompositionLocked(const std::vector<Pulse> &pulses,
                             int32_t durationMs);
   void trackPlaybackLocked(int32_t durationMs, int32_t initialDelayMs = 0);
   bool playbackCompleteLocked();
-  uint8_t tuneGain(uint8_t fullScaleGain, float scale) const;
+  uint8_t tuneGain(uint8_t fullScaleGain, float scale,
+                   const HapticsTuning &tuning) const;
   int startSequenceLocked(std::vector<Pulse> pulses, int32_t durationMs,
                           const std::shared_ptr<IVibratorCallback> &callback);
   int cancelSequenceLocked();
   void workerLoop();
-  int32_t durationForEffect(Effect effect) const;
+  int32_t durationForEffect(Effect effect, HapticsStyle style) const;
   int32_t durationForPrimitive(CompositePrimitive primitive) const;
-  uint8_t gainForEffect(Effect effect, EffectStrength strength) const;
-  uint8_t gainForPrimitive(CompositePrimitive primitive, float scale) const;
-  uint16_t waveformForEffect(Effect effect) const;
-  uint16_t waveformForPrimitive(CompositePrimitive primitive) const;
+  uint8_t gainForEffect(Effect effect, EffectStrength strength,
+                        const HapticsTuning &tuning) const;
+  uint8_t gainForPrimitive(CompositePrimitive primitive, float scale,
+                           const HapticsTuning &tuning) const;
+  bool useSineForEffect(Effect effect, HapticsStyle style) const;
+  bool useSineForPrimitive(CompositePrimitive primitive, HapticsStyle style,
+                           bool enhance) const;
+  uint16_t waveformForEffect(Effect effect, HapticsStyle style) const;
+  uint16_t waveformForPrimitive(CompositePrimitive primitive,
+                                HapticsStyle style) const;
   std::mutex mLock;
   std::condition_variable mCondition;
   std::thread mWorker;

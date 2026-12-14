@@ -7,8 +7,11 @@ import android.os.UserHandle;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.os.VibratorManager;
+import android.provider.Settings;
 import android.widget.Toast;
 import androidx.preference.ListPreference;
+import androidx.preference.Preference;
 import androidx.preference.SeekBarPreference;
 import androidx.preference.SwitchPreferenceCompat;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
@@ -19,18 +22,22 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
     private static final String STRENGTH = "persist.sys.haotian.haptics.strength";
     private static final int STRENGTH_MIN = 10;
     private static final int STRENGTH_MAX = 100;
-    private static final int STRENGTH_DEFAULT = 80;
+    private static final int STRENGTH_DEFAULT = 100;
     private static final VibrationAttributes ATTRS = new VibrationAttributes.Builder()
             .setUsage(VibrationAttributes.USAGE_TOUCH).build();
     private Vibrator vibrator;
+    private Preference touchDisabledNotice;
     private SeekBarPreference strength;
     private ListPreference style;
     private SwitchPreferenceCompat enhance;
+    private Toast activeToast;
 
     @Override
     public void onCreatePreferences(Bundle state, String rootKey) {
         setPreferencesFromResource(R.xml.haptics_settings, rootKey);
-        vibrator = requireContext().getSystemService(Vibrator.class);
+        VibratorManager manager = requireContext().getSystemService(VibratorManager.class);
+        vibrator = manager != null ? manager.getDefaultVibrator() : null;
+        touchDisabledNotice = findPreference("touch_disabled_notice");
         strength = findPreference("strength");
         style = findPreference("style");
         enhance = findPreference("enhance");
@@ -46,18 +53,27 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
             String selected = String.valueOf(value);
             if (!selected.equals("soft") && !selected.equals("balanced")
                     && !selected.equals("crisp")) return false;
-            return write(STYLE, selected);
-        });
-        enhance.setOnPreferenceChangeListener((preference, value) ->
-                write(ENHANCE, Boolean.TRUE.equals(value) ? "true" : "false"));
-        findPreference("reset").setOnPreferenceClickListener(preference -> {
-            if (write(STYLE, "balanced") && write(ENHANCE, "true")) {
-                write(STRENGTH, Integer.toString(STRENGTH_DEFAULT));
-            }
-            refresh();
+            if (!write(STYLE, selected)) return false;
+            preview("click");
             return true;
         });
-        for (String key : new String[]{"click", "tick", "ramp", "waveform"}) {
+        enhance.setOnPreferenceChangeListener((preference, value) -> {
+            if (!write(ENHANCE, Boolean.TRUE.equals(value) ? "true" : "false")) return false;
+            preview("tick");
+            return true;
+        });
+        findPreference("reset").setOnPreferenceClickListener(preference -> {
+            boolean ok = write(STYLE, "balanced");
+            ok &= write(ENHANCE, "true");
+            ok &= write(STRENGTH, Integer.toString(STRENGTH_DEFAULT));
+            refresh();
+            if (ok) {
+                preview("click");
+                showToast(R.string.reset_done);
+            }
+            return true;
+        });
+        for (String key : new String[]{"click", "heavy_click", "tick", "ramp", "waveform"}) {
             findPreference(key).setOnPreferenceClickListener(preference -> {
                 preview(preference.getKey());
                 return true;
@@ -81,12 +97,18 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
         enhance.setChecked(SystemProperties.getBoolean(ENHANCE, true));
         boolean available = vibrator != null && vibrator.hasVibrator();
         boolean owner = UserHandle.myUserId() == UserHandle.USER_SYSTEM;
+        boolean touchFeedbackEnabled = Settings.System.getInt(
+                requireContext().getContentResolver(),
+                Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0;
+        if (touchDisabledNotice != null) {
+            touchDisabledNotice.setVisible(available && !touchFeedbackEnabled);
+        }
         strength.setEnabled(available && owner);
         style.setEnabled(available && owner);
         enhance.setEnabled(available && owner);
         findPreference("reset").setEnabled(available && owner);
         findPreference("scope").setSummary(owner ? R.string.scope_summary : R.string.owner_only);
-        for (String key : new String[]{"click", "tick", "ramp", "waveform"}) {
+        for (String key : new String[]{"click", "heavy_click", "tick", "ramp", "waveform"}) {
             findPreference(key).setEnabled(available);
         }
     }
@@ -97,9 +119,17 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
             SystemProperties.set(property, value);
             return value.equals(SystemProperties.get(property));
         } catch (RuntimeException e) {
-            Toast.makeText(requireContext(), R.string.write_failed, Toast.LENGTH_SHORT).show();
+            showToast(R.string.write_failed);
             return false;
         }
+    }
+
+    private void showToast(int resId) {
+        if (activeToast != null) {
+            activeToast.cancel();
+        }
+        activeToast = Toast.makeText(requireContext(), resId, Toast.LENGTH_SHORT);
+        activeToast.show();
     }
 
     private void preview(String key) {
@@ -116,7 +146,7 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
                     break;
                 case "ramp":
                     if (!vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK)) {
-                        Toast.makeText(requireContext(), R.string.preview_failed, Toast.LENGTH_SHORT).show();
+                        showToast(R.string.preview_failed);
                         return;
                     }
                     VibrationEffect.Composition composition = VibrationEffect.startComposition();
@@ -127,21 +157,32 @@ public final class HapticsSettingsFragment extends SettingsBasePreferenceFragmen
                     effect = composition.compose();
                     break;
                 case "waveform":
+                    if (!vibrator.hasAmplitudeControl()) {
+                        showToast(R.string.preview_failed);
+                        return;
+                    }
                     effect = VibrationEffect.createWaveform(
                             new long[]{100, 100, 100, 100, 100},
-                            new int[]{32, 100, 220, 100, 32}, -1);
+                            new int[]{40, 128, 255, 128, 40}, -1);
+                    break;
+                case "heavy_click":
+                    effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK);
                     break;
                 default:
                     effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK);
             }
             vibrator.vibrate(effect, ATTRS);
         } catch (RuntimeException e) {
-            Toast.makeText(requireContext(), R.string.preview_failed, Toast.LENGTH_SHORT).show();
+            showToast(R.string.preview_failed);
         }
     }
 
     @Override
     public void onPause() {
+        if (activeToast != null) {
+            activeToast.cancel();
+            activeToast = null;
+        }
         if (vibrator != null) vibrator.cancel();
         super.onPause();
     }
