@@ -2,7 +2,9 @@
 
 ![Xiaomi 15 Pro](https://fdn2.gsmarena.com/vv/pics/xiaomi/xiaomi-15-pro-1.jpg "Xiaomi 15 Pro")
 
-Device configuration for building **Android 17 / LineageOS 24.0** on the **Xiaomi 15 Pro (`haotian`)**, targeting the HyperOS 4 (`OS4.0.4.0.XOBCNXM`) firmware baseline.
+Device configuration for building **Neoteric OS (CLO QSSI 17, Android 17)** on the **Xiaomi 15 Pro (`haotian`)**, targeting the HyperOS 4 (`OS4.0.4.0.XOBCNXM`) firmware baseline.
+
+> **Branch layout**: this branch (`neoteric-cnb`) carries the Neoteric CLO bring-up, and the local manifest below pins the device trees to it. The LineageOS 24.0 variant lives on `lineage-24.0` and keeps its own README.
 
 ## Device Specifications
 
@@ -32,8 +34,8 @@ Requires [`git-lfs`](https://git-lfs.com/) (`git lfs install`) for `vendor/xiaom
   <remote name="github" fetch="https://github.com" />
 
   <!-- Device, Kernel & HAL Trees -->
-  <project path="device/xiaomi/haotian" name="android_device_xiaomi_haotian" remote="aricluto" revision="lineage-24.0" />
-  <project path="device/xiaomi/sm8750-common" name="android_device_xiaomi_sm8750-common" remote="aricluto" revision="lineage-24.0" />
+  <project path="device/xiaomi/haotian" name="android_device_xiaomi_haotian" remote="aricluto" revision="neoteric-cnb" />
+  <project path="device/xiaomi/sm8750-common" name="android_device_xiaomi_sm8750-common" remote="aricluto" revision="neoteric-cnb" />
   <project path="device/xiaomi/haotian-miuicamera" name="android_device_xiaomi_haotian-miuicamera" remote="aricluto" revision="17.0" />
   <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="aricluto" revision="lineage-24.0" />
   <project path="kernel/xiaomi/sm8750" name="Sponmer/android_kernel_xiaomi_sm8750" remote="github" revision="lineage-22.2" />
