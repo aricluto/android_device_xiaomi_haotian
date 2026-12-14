@@ -76,13 +76,6 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/privapp-permissions-haotian-companions.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-haotian-companions.xml
 
 
-# Optional local log collector: every 5s it dumps logcat/dmesg/ps to /metadata/neo.
-# Present only on local trees, so the copy is conditional.
-NEO_LOGD := device/xiaomi/haotian/bringup/neo_logd.sh
-ifneq ($(wildcard $(NEO_LOGD)),)
-PRODUCT_COPY_FILES += $(NEO_LOGD):$(TARGET_COPY_OUT_SYSTEM)/etc/neo_logd.sh
-endif
-
 # Audio: vendor blob core (HAL, PAL, AGM, GSL, ACDB, plugins) with the caf helper
 # libraries built from source. See the package lists below.
 PRODUCT_PACKAGES += libOpenCL_vendor
