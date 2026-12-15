@@ -39,27 +39,22 @@ public final class TouchControlService extends Service {
             "haotian_touch_sampling_rate_app_config";
     private static final String SETTING_WATER_PROTECTION =
             "haotian_touch_water_protection";
-    private static final String SETTING_GLOVE_RECOGNITION =
-            "haotian_touch_glove_recognition";
 
     private static final int SAMPLING_MODE_AUTOMATIC = 0;
     private static final int SAMPLING_MODE_FIXED = 1;
     private static final int RATE_NORMAL = 135;
     private static final int RATE_HIGH = 240;
     private static final int RATE_MAXIMUM = 300;
+    private static final int DEFAULT_RATE = RATE_HIGH;
 
     // Xiaomi's THP HAL report-rate command. The Synaptics driver accepts the rate in hertz.
     private static final int TOUCH_MODE_THP_REPORT_RATE = 1011;
     // Xiaomi kernel DATA_MODE_14 / Touch_Doubletap_Mode.
     private static final int TOUCH_MODE_DOUBLE_TAP = 14;
-    // Xiaomi TouchFeature cloud controls used by the stock TouchService.
+    // Xiaomi TouchFeature water-mistouch protection (glove mode is owned by Sm8750Parts).
     private static final int TOUCH_MODE_WATER_PROTECTION = 100;
-    private static final int TOUCH_MODE_GLOVE_RECOGNITION = 101;
     private static final int WATER_DISABLED = 0;
     private static final int WATER_ENABLED = 1;
-    private static final int GLOVE_DISABLED = 0;
-    // Stock uses value 2 for automatic glove recognition; both 1 and 2 enable the algorithm.
-    private static final int GLOVE_AUTOMATIC = 2;
 
     private static final long RETRY_DELAY_MS = 2000;
     private static final int BOOT_RETRY_COUNT = 20;
@@ -74,9 +69,9 @@ public final class TouchControlService extends Service {
     private int mLastAppliedRate = -1;
     private int mLastDoubleTapValue = -1;
     private int mLastWaterProtectionValue = -1;
-    private int mLastGloveRecognitionValue = -1;
     private int mRemainingRetries;
     private boolean mForceApply;
+    private boolean mTaskStackRegistered;
 
     private final Runnable mApplyRunnable = new Runnable() {
         @Override
@@ -139,11 +134,6 @@ public final class TouchControlService extends Service {
         registerReceiver(mStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
 
         registerSettingsObservers();
-        try {
-            ActivityTaskManager.getService().registerTaskStackListener(mTaskStackListener);
-        } catch (RemoteException | SecurityException e) {
-            Log.e(TAG, "Failed to register task-stack listener", e);
-        }
     }
 
     @Override
@@ -156,11 +146,7 @@ public final class TouchControlService extends Service {
     public void onDestroy() {
         mHandler.removeCallbacks(mApplyRunnable);
         getContentResolver().unregisterContentObserver(mSettingsObserver);
-        try {
-            ActivityTaskManager.getService().unregisterTaskStackListener(mTaskStackListener);
-        } catch (RemoteException | SecurityException e) {
-            Log.w(TAG, "Failed to unregister task-stack listener", e);
-        }
+        updateTaskStackListener(false);
         try {
             unregisterReceiver(mStateReceiver);
         } catch (IllegalArgumentException e) {
@@ -184,10 +170,22 @@ public final class TouchControlService extends Service {
                 false, mSettingsObserver, USER_ALL);
         resolver.registerContentObserver(Settings.System.getUriFor(SETTING_WATER_PROTECTION),
                 false, mSettingsObserver, USER_ALL);
-        resolver.registerContentObserver(Settings.System.getUriFor(SETTING_GLOVE_RECOGNITION),
-                false, mSettingsObserver, USER_ALL);
         resolver.registerContentObserver(Settings.Secure.getUriFor(
                 Settings.Secure.DOUBLE_TAP_TO_WAKE), false, mSettingsObserver, USER_ALL);
+    }
+
+    private void updateTaskStackListener(boolean shouldRegister) {
+        if (shouldRegister == mTaskStackRegistered) return;
+        try {
+            if (shouldRegister) {
+                ActivityTaskManager.getService().registerTaskStackListener(mTaskStackListener);
+            } else {
+                ActivityTaskManager.getService().unregisterTaskStackListener(mTaskStackListener);
+            }
+            mTaskStackRegistered = shouldRegister;
+        } catch (RemoteException | SecurityException e) {
+            Log.w(TAG, "Failed to update task-stack listener registration=" + shouldRegister, e);
+        }
     }
 
     private void requestApply(boolean force, int retryCount) {
@@ -209,10 +207,10 @@ public final class TouchControlService extends Service {
     }
 
     private boolean applySamplingRate(boolean force) {
+        final int rate = getDesiredSamplingRate();
         // The panel driver rejects the report-rate command outside PWR_ON. SCREEN_ON will retry.
         if (mPowerManager != null && !mPowerManager.isInteractive()) return true;
 
-        final int rate = getDesiredSamplingRate();
         if (!force && rate == mLastAppliedRate) return true;
 
         if (!mTouchFeatureClient.setModeValue(TOUCH_MODE_THP_REPORT_RATE, rate)) return false;
@@ -222,48 +220,38 @@ public final class TouchControlService extends Service {
     }
 
     private boolean applyEnvironmentalAdaptation(boolean force) {
-        final ContentResolver resolver = getContentResolver();
-        final int waterValue = Settings.System.getIntForUser(resolver,
+        final int waterValue = Settings.System.getIntForUser(getContentResolver(),
                 SETTING_WATER_PROTECTION, 1, UserHandle.USER_CURRENT) != 0
                 ? WATER_ENABLED : WATER_DISABLED;
-        final int gloveValue = Settings.System.getIntForUser(resolver,
-                SETTING_GLOVE_RECOGNITION, 1, UserHandle.USER_CURRENT) != 0
-                ? GLOVE_AUTOMATIC : GLOVE_DISABLED;
 
-        boolean waterSuccess = true;
-        if (force || waterValue != mLastWaterProtectionValue) {
-            waterSuccess = mTouchFeatureClient.setModeValue(
-                    TOUCH_MODE_WATER_PROTECTION, waterValue);
-            if (waterSuccess) {
-                mLastWaterProtectionValue = waterValue;
-                Log.i(TAG, "Applied water-mistouch protection=" + waterValue);
-            }
-        }
+        if (!force && waterValue == mLastWaterProtectionValue) return true;
 
-        boolean gloveSuccess = true;
-        if (force || gloveValue != mLastGloveRecognitionValue) {
-            gloveSuccess = mTouchFeatureClient.setModeValue(
-                    TOUCH_MODE_GLOVE_RECOGNITION, gloveValue);
-            if (gloveSuccess) {
-                mLastGloveRecognitionValue = gloveValue;
-                Log.i(TAG, "Applied automatic glove recognition=" + gloveValue);
-            }
+        final boolean waterSuccess = mTouchFeatureClient.setModeValue(
+                TOUCH_MODE_WATER_PROTECTION, waterValue);
+        if (waterSuccess) {
+            mLastWaterProtectionValue = waterValue;
+            Log.i(TAG, "Applied water-mistouch protection=" + waterValue);
         }
-        return waterSuccess && gloveSuccess;
+        return waterSuccess;
     }
 
     private int getDesiredSamplingRate() {
         final int mode = Settings.System.getIntForUser(getContentResolver(),
                 SETTING_SAMPLING_MODE, SAMPLING_MODE_AUTOMATIC, UserHandle.USER_CURRENT);
         if (mode == SAMPLING_MODE_FIXED) {
+            updateTaskStackListener(false);
             return sanitizeRate(Settings.System.getIntForUser(getContentResolver(),
-                    SETTING_FIXED_RATE, RATE_NORMAL, UserHandle.USER_CURRENT));
+                    SETTING_FIXED_RATE, DEFAULT_RATE, UserHandle.USER_CURRENT));
         }
 
         readAppRates();
+        final boolean hasPerAppRates = !mAppRates.isEmpty();
+        updateTaskStackListener(hasPerAppRates);
+        if (!hasPerAppRates) return DEFAULT_RATE;
+
         final String foregroundPackage = getForegroundPackage();
-        if (TextUtils.isEmpty(foregroundPackage)) return RATE_NORMAL;
-        return mAppRates.getOrDefault(foregroundPackage, RATE_NORMAL);
+        if (TextUtils.isEmpty(foregroundPackage)) return DEFAULT_RATE;
+        return mAppRates.getOrDefault(foregroundPackage, DEFAULT_RATE);
     }
 
     private String getForegroundPackage() {
@@ -289,13 +277,14 @@ public final class TouchControlService extends Service {
             if (fields.length != 2 || TextUtils.isEmpty(fields[0])) continue;
             try {
                 final int rate = sanitizeRate(Integer.parseInt(fields[1]));
-                if (rate != RATE_NORMAL) mAppRates.put(fields[0], rate);
+                if (rate != DEFAULT_RATE) mAppRates.put(fields[0], rate);
             } catch (NumberFormatException ignored) {
             }
         }
     }
 
     private static int sanitizeRate(int rate) {
-        return rate == RATE_HIGH || rate == RATE_MAXIMUM ? rate : RATE_NORMAL;
+        return rate == RATE_NORMAL || rate == RATE_HIGH || rate == RATE_MAXIMUM
+                ? rate : DEFAULT_RATE;
     }
 }
