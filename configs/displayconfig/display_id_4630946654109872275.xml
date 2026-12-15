@@ -10,7 +10,7 @@
         <density>
             <height>3200</height>
             <width>1440</width>
-            <density>600</density>
+            <density>560</density>
         </density>
     </densityMapping>
     <!-- Global Brightness-Nit mapping -->
@@ -71,6 +71,28 @@
             </point>
         </sdrHdrRatioMap>
     </highBrightnessMode>
+    <refreshRate>
+        <defaultRefreshRate>0</defaultRefreshRate>
+        <defaultPeakRefreshRate>120</defaultPeakRefreshRate>
+        <!-- Keep HBM HDR/Sunlight at 0 so HDR video and bright outdoor use still benefit from LTPO -->
+        <defaultRefreshRateInHbmHdr>0</defaultRefreshRateInHbmHdr>
+        <defaultRefreshRateInHbmSunlight>0</defaultRefreshRateInHbmSunlight>
+        <!--
+            Low-brightness OLED LTPO anti-flicker blocking zone (balanced dark-room threshold):
+            Calibrated against haotian's auto-brightness curve (~24 nits around 5 lux).
+            Locks to 120 Hz only in dim dark-room viewing (<= 25 nits and <= 15 lux) to prevent
+            120 Hz <-> 24 Hz gamma shift/flicker while leaving normal indoor/daytime LTPO free.
+        -->
+        <lowerBlockingZoneConfigs>
+            <defaultRefreshRate>120</defaultRefreshRate>
+            <blockingZoneThreshold>
+                <displayBrightnessPoint>
+                    <lux>15</lux>
+                    <nits>25</nits>
+                </displayBrightnessPoint>
+            </blockingZoneThreshold>
+        </lowerBlockingZoneConfigs>
+    </refreshRate>
     <ambientLightHorizonLong>1500</ambientLightHorizonLong>
     <ambientLightHorizonShort>1000</ambientLightHorizonShort>
 </displayConfiguration>
