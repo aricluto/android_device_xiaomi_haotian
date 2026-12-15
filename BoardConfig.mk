@@ -26,18 +26,10 @@ TARGET_SCREEN_DENSITY := 560
 # Kernel: prebuilt (see kernel/kernel-platform.mk)
 include device/xiaomi/haotian/kernel/kernel-platform.mk
 
-# Inline kernel config is disabled here (prebuilt kernel + dlkm images are used).
-# Kernel & Dtb/o (Sponmer SM8750 OSS 6.6.163)
-#
 # NOTE: Xiaomi's ABL enforces the boot image header os_patch_level >= the
 # device's security-patch-level (2026-10-01). sm8750-common/BoardConfigCommon.mk
 # sets BOOT_SECURITY_PATCH := 2026-10-01 so our built boot.img carries
 # SPL 2026-10 and boots.
-# TARGET_KERNEL_CONFIG += vendor/haotian_perf.config
-
-# Kernel modules (haotian overrides & additions)
-# BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(TARGET_KERNEL_SOURCE)/modules.list.msm.haotian))
-# BOARD_VENDOR_KERNEL_MODULES_LOAD += $(strip $(shell cat $(DEVICE_PATH)/modules.load))
 
 # Properties
 TARGET_ODM_PROP += $(DEVICE_PATH)/configs/properties/odm.prop

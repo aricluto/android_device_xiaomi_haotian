@@ -17,9 +17,7 @@ ifneq ($(TARGET_BUILD_VARIANT),user)
 WITH_ADB_INSECURE := true
 endif
 
-# Inherit some common Lineage stuff.
-UWU_DEVICE_TYPE := phone
-UWU_SUPPORTS_TELEPHONY := true
+# Inherit Neoteric product configuration.
 $(call inherit-product, vendor/neoteric/target/product/neoteric-target.mk)
 
 # Inherit from haotian device.

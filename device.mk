@@ -6,7 +6,6 @@
 
 # Inherit from sm8750-common
 $(call inherit-product, device/xiaomi/sm8750-common/common.mk)
-$(call inherit-product, vendor/xiaomi/sm8750-common/sm8750-common-vendor.mk)
 
 # Get non-open-source specific aspects
 $(call inherit-product, vendor/xiaomi/haotian/haotian-vendor.mk)
@@ -21,7 +20,6 @@ PRODUCT_PACKAGES += \
 # Display overlays
 PRODUCT_PACKAGES += \
     FrameworkResOverlayHaotian \
-    SdkOverlayHaotian \
     SystemUIOverlayHaotian
 
 # Keep the stock camera provider in its dedicated cgroup after init starts it.
@@ -29,10 +27,7 @@ PRODUCT_PACKAGES += \
     libhaotian_camera_provider_cgroup
 
 PRODUCT_VENDOR_PROPERTIES += \
-    ro.vendor.all_modes.colorpick_adjust=true \
-    persist.vendor.batteryantiaging=0 \
-    persist.vendor.haotian.batteryantiaging=0 \
-    persist.vendor.haotian.fast_charge=0
+    ro.vendor.all_modes.colorpick_adjust=true
 
 # Xiaomi's OZO recording controller reads these from mi_ext on stock.
 PRODUCT_SYSTEM_EXT_PROPERTIES += \
@@ -41,8 +36,7 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
     ro.ozo.uuid.parm=CC3BBB96-CE6D-415D-9FE4-9C3A987175F2
 
 PRODUCT_COPY_FILES += \
-    device/xiaomi/haotian/configs/displayconfig/display_id_4630946654109872275.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946654109872275.xml \
-    $(LOCAL_PATH)/configs/permissions/unavailable-feature-livedisplay.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/unavailable-feature-livedisplay.xml
+    device/xiaomi/haotian/configs/displayconfig/display_id_4630946654109872275.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946654109872275.xml
 
 # Xiaomi Camera directly references android.media.AudioParaManger.
 PRODUCT_PACKAGES += \
@@ -59,11 +53,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH)
 
-# Haotian Charging, Haptics & Touch companions
+# Haotian Haptics & Touch companions
 PRODUCT_PACKAGES += \
     HaotianHaptics \
-    HaotianTouch \
-    haotian-charging-service
+    HaotianTouch
 
 # Default SMS app (Google Messages cannot send from SIM 2 on this port)
 PRODUCT_PACKAGES += \
@@ -92,14 +85,6 @@ PRODUCT_PACKAGES += \
     libaconfig_storage_read_api_cc \
     server_configurable_flags
 
-# Helper libraries compiled from the caf audio tree.
+# Helper libraries compiled from the caf audio tree (remaining helpers are in common.mk).
 PRODUCT_PACKAGES += \
-    libpalclient \
-    libsndcardparser \
-    libbatterylistener \
-    libfmpal \
-    libhfp_pal
-
-# SoundTrigger HAL.
-PRODUCT_PACKAGES += \
-    libsoundtriggerhal.qti
+    libsndcardparser
