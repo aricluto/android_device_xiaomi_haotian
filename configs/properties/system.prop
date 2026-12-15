@@ -5,8 +5,6 @@ bluetooth.device.class_of_device=90,2,12
 
 # MiuiCamera
 persist.vendor.camera.privapp.list=org.codeaurora.snapcam,com.android.camera
-ro.com.google.lens.oem_camera_package=com.android.camera
-ro.hardware.camera=xiaomi
 ro.miui.build.region=cn
 ro.miui.region=CN
 ro.miui.ui.version.code=816
