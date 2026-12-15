@@ -358,9 +358,6 @@
     <integer name="config_autoBrightnessDarkeningLightDebounce">1000</integer>
     <fraction name="config_autoBrightnessAdjustmentMaxGamma">100%</fraction>
 
-    <!-- Default haptic feedback intensity (high) with 3-level slider support in Settings. -->
-    <integer name="config_defaultHapticFeedbackIntensity">3</integer>
-
     <!-- The sensors HAL fuses the front and back ambient light sensors, so a shadow
          over the front sensor does not dim the screen in a bright room. -->
     <string name="config_displayLightSensorType" translatable="false">org.lineageos.sensor.fused_light</string>
