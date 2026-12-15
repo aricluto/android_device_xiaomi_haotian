@@ -68,49 +68,6 @@ def guarded_offset_patch(
     )
 
 
-def _replace_miuicamera_launcher_icons(
-    _ctx,
-    _file,
-    _file_path: str,
-    *args,
-    tmp_dir: str | None = None,
-    **kwargs,
-):
-    """Install circular legacy icons after apktool has unpacked MiuiCamera."""
-    if tmp_dir is None:
-        raise ValueError('MiuiCamera icon replacement requires an apktool temp dir')
-
-    icon_root = (
-        Path(module.device_path) / 'patches' / 'MiuiCamera' / 'icons'
-    )
-    for icon_name in ('BNz.png', 'zCQ.png', '2Fn.png'):
-        shutil.copyfile(
-            icon_root / icon_name,
-            Path(tmp_dir) / 'res' / icon_name,
-        )
-
-
-def _harden_miuicamera_privacy(
-    _ctx,
-    _file,
-    file_path: str,
-    *args,
-    tmp_dir: str | None = None,
-    **kwargs,
-):
-    """Disable MiuiCamera's OneTrack and MiPush entry points after apktool unpack."""
-    if tmp_dir is None:
-        raise ValueError('MiuiCamera privacy patch requires an apktool temp dir')
-
-    run_cmd([
-        sys.executable,
-        str(Path(module.vendor_path) / 'patch-xiaomi-privacy.py'),
-        'MiuiCamera',
-        file_path,
-        tmp_dir,
-    ])
-
-
 def lib_fixup_campostproc_system(
     lib: str,
     partition: str,
@@ -215,16 +172,6 @@ def _harden_generated_private_libraries():
 
     blueprint.write_text(data)
 
-
-def _restore_generated_recovery_prebuilts():
-    """Restore recovery-only vendor modules after extract-utils regenerates Android.bp."""
-    blueprint = Path(module.vendor_path).parent / 'sm8750-common' / 'Android.bp'
-    data = blueprint.read_text()
-    marker = 'build = ["recovery-prebuilts.bp"]'
-    if marker in data:
-        return
-
-    blueprint.write_text(data.rstrip() + '\n\n' + marker + '\n')
 
 namespace_imports = [
     'device/xiaomi/haotian',
