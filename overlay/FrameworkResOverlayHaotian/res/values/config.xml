@@ -354,8 +354,8 @@
         <item>0</item>
     </integer-array>
 
-    <integer name="config_autoBrightnessBrighteningLightDebounce">1000</integer>
-    <integer name="config_autoBrightnessDarkeningLightDebounce">1000</integer>
+    <integer name="config_autoBrightnessBrighteningLightDebounce">4000</integer>
+    <integer name="config_autoBrightnessDarkeningLightDebounce">8000</integer>
     <fraction name="config_autoBrightnessAdjustmentMaxGamma">100%</fraction>
 
     <!-- The sensors HAL fuses the front and back ambient light sensors, so a shadow
