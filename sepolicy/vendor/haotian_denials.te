@@ -136,3 +136,55 @@ allow hal_drm_widevine system_server:fd use;
 allow system_server hal_drm_widevine:fd use;
 allow system_server hal_drm_widevine:fifo_file write;
 dontaudit hal_drm_widevine system_file:file { execute execute_no_trans map };
+
+allow hal_bluetooth_default vendor_bsp_data_log_file:dir create_dir_perms;
+allow hal_bluetooth_default vendor_bsp_data_log_file:file create_file_perms;
+dontaudit hal_bluetooth_default debugfs_tracing_instances:dir search;
+allow vendor_qti_init_shell proc_dirty:file rw_file_perms;
+allow vendor_qti_init_shell vendor_file:file execute_no_trans;
+dontaudit hal_sensors_default init:unix_stream_socket connectto;
+dontaudit kernel self:perf_event { cpu };
+dontaudit vendor_init sysfs:dir { add_name };
+dontaudit vendor_init sysfs:file { create };
+dontaudit vendor_init sysfs_dm:dir { add_name };
+dontaudit vendor_init sysfs_dm:file { create };
+dontaudit vendor_init vendor_sysfs_qdss_dev:dir { add_name };
+dontaudit vendor_init vendor_sysfs_qdss_dev:file { create };
+dontaudit init sysfs:dir { add_name };
+dontaudit init sysfs:file { create };
+dontaudit init sysfs_dm:dir { add_name };
+dontaudit init sysfs_fs_f2fs:dir { add_name };
+dontaudit vendor_qti_init_shell sysfs:dir { add_name };
+dontaudit vendor_qti_init_shell sysfs:file { create };
+dontaudit vendor_qti_init_shell sysfs_devices_system_cpu:dir { add_name };
+dontaudit vendor_qti_init_shell sysfs_devices_system_cpu:file { create };
+dontaudit vendor_qti_init_shell sysfs_transparent_hugepage:dir { add_name };
+dontaudit netd proc_net:dir { add_name };
+dontaudit netd proc_net:file { create };
+dontaudit netd sysfs_net:dir { add_name };
+dontaudit netd sysfs_net:file { create };
+dontaudit vendor_nicmd sysfs_net:dir { add_name };
+dontaudit vendor_nicmd sysfs_net:file { create };
+
+allow hal_camera_default vendor_media_performance_class:file r_file_perms;
+dontaudit vendor_cacertservice_app system_data_file:dir add_name;
+
+allow hal_camera_default fs_bpf_vendor:dir search;
+allow hal_camera_default proc_meminfo:file r_file_perms;
+allow miuicamera_app vendor_file:dir watch;
+allow miuicamera_app vendor_file:file r_file_perms;
+allow miuicamera_app adsprpcd_file:dir watch;
+allow mediaserver vendor_display_prop:file r_file_perms;
+get_prop(appdomain, vendor_displayfeature_prop)
+dontaudit appdomain vendor_hal_qspmhal_service:service_manager find;
+dontaudit appdomain zygote:unix_stream_socket getopt;
+dontaudit hal_camera_default property_type:file { open getattr map read };
+get_prop(miuicamera_app, vendor_default_prop)
+dontaudit appdomain vendor_hal_perf2_service:service_manager find;
+dontaudit appdomain property_type:file { open getattr map read };
+get_prop(appdomain, vendor_display_prop)
+get_prop(appdomain, vendor_default_prop)
+dontaudit appdomain vendor_hal_perf_default:binder call;
+dontaudit vendor_qti_init_shell sysfs_transparent_hugepage:file create;
+get_prop(mediaserver, vendor_displayfeature_prop)
+dontaudit miuicamera_app system_prop:property_service set;

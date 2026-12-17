@@ -1,0 +1,2 @@
+/(vendor|system/vendor)/bin/diag-router        u:object_r:vendor_diag-router_exec:s0
+/(vendor|system/vendor)/bin/qguard            u:object_r:vendor_qguard_exec:s0
