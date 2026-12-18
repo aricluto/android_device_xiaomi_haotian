@@ -9,3 +9,4 @@
 /(vendor|odm)/etc/charger(/.*)? u:object_r:batteryantiaging_cfg_file:s0
 /vendor/bin/hw/vendor\.xiaomi\.hardware\.batteryantiaging-service u:object_r:hal_batteryantiaging_default_exec:s0
 /data/vendor/batteryantiaging(/.*)? u:object_r:batteryantiaging_cache_file:s0
+/odm/bin/hw/mifaced u:object_r:hal_miface_default_exec:s0

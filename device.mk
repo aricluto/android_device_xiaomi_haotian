@@ -88,3 +88,15 @@ PRODUCT_PACKAGES += \
 # Helper libraries compiled from the caf audio tree (remaining helpers are in common.mk).
 PRODUCT_PACKAGES += \
     libsndcardparser
+
+# Native Android face unlock: Xiaomi MiFace AIDL HAL (Megvii)
+PRODUCT_PACKAGES += \
+    android.hardware.biometrics.face-V4-ndk \
+    android.hardware.biometrics.face-v4.xml \
+    vendor.xiaomi.hardware.aek.xml
+PRODUCT_VENDOR_PROPERTIES += ro.vendor.miface.started=true
+PRODUCT_COPY_FILES += \
+    vendor/xiaomi/haotian/proprietary/odm/bin/hw/mifaced:$(TARGET_COPY_OUT_ODM)/bin/hw/mifaced \
+    vendor/xiaomi/haotian/proprietary/odm/lib64/libmiface.so:$(TARGET_COPY_OUT_ODM)/lib64/libmiface.so \
+    vendor/xiaomi/haotian/proprietary/odm/etc/init/miface.rc:$(TARGET_COPY_OUT_ODM)/etc/init/miface.rc \
+    vendor/xiaomi/haotian/proprietary/odm/etc/init/miface_start_wait_mitee_boot_completed.rc:$(TARGET_COPY_OUT_ODM)/etc/init/miface_start_wait_mitee_boot_completed.rc
