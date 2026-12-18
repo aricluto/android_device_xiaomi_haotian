@@ -8,3 +8,8 @@ vendor.teefs_state u:object_r:vendor_mitee_prop:s0 exact string
 vendor.mitee_vm.boot_completed u:object_r:vendor_mitee_prop:s0 exact string
 vendor.mitee_vm.rpmb_state u:object_r:vendor_mitee_prop:s0 exact string
 vendor.blackbox. u:object_r:vendor_blackbox_prop:s0
+vendor.miface. u:object_r:vendor_miface_prop:s0 prefix
+ro.vendor.miface. u:object_r:vendor_miface_prop:s0 prefix
+persist.vendor.miface. u:object_r:vendor_miface_prop:s0 prefix
+ro.vendor.miface.started u:object_r:vendor_miface_prop:s0 exact bool
+persist.vendor.mifaced.fastlaunch u:object_r:vendor_miface_prop:s0 exact bool
