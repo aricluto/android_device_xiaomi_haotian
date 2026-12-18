@@ -40,3 +40,6 @@ allow hal_miface_default vendor_miface_prop:file r_file_perms;
 set_prop(hal_miface_default, vendor_miface_prop)
 allow hal_miface_default property_socket:sock_file write;
 allow hal_miface_default init:unix_stream_socket connectto;
+allow hal_miface_default miev_device:chr_file rw_file_perms;
+allow hal_miface_default migt_dev:chr_file rw_file_perms;
+allow hal_miface_default vendor_membuf_dev:chr_file rw_file_perms;

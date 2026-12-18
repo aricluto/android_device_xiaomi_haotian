@@ -92,11 +92,28 @@ PRODUCT_PACKAGES += \
 # Native Android face unlock: Xiaomi MiFace AIDL HAL (Megvii)
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.face-v4.xml \
-    vendor.xiaomi.hardware.aek.xml
+    vendor.xiaomi.hardware.aek.xml \
+    vendor.qti.qvirt-service.xml
 PRODUCT_VENDOR_PROPERTIES += ro.vendor.miface.started=true
 PRODUCT_COPY_FILES += \
     vendor/xiaomi/haotian/proprietary/odm/bin/hw/mifaced:$(TARGET_COPY_OUT_ODM)/bin/hw/mifaced \
     vendor/xiaomi/haotian/proprietary/odm/lib64/libmiface.so:$(TARGET_COPY_OUT_ODM)/lib64/libmiface.so \
+    vendor/xiaomi/haotian/proprietary/odm/lib64/libdumpstateutil.so:$(TARGET_COPY_OUT_ODM)/lib64/libdumpstateutil.so \
     vendor/xiaomi/haotian/proprietary/odm/lib64/android.hardware.biometrics.face-V4-ndk.so:$(TARGET_COPY_OUT_ODM)/lib64/android.hardware.biometrics.face-V4-ndk.so \
+    vendor/xiaomi/haotian/proprietary/odm/lib64/libsi.so:$(TARGET_COPY_OUT_ODM)/lib64/libsi.so \
+    vendor/xiaomi/haotian/proprietary/odm/lib64/vendor.qti.qvirt-V1-ndk.so:$(TARGET_COPY_OUT_ODM)/lib64/vendor.qti.qvirt-V1-ndk.so \
     vendor/xiaomi/haotian/proprietary/odm/etc/init/miface.rc:$(TARGET_COPY_OUT_ODM)/etc/init/miface.rc \
-    vendor/xiaomi/haotian/proprietary/odm/etc/init/miface_start_wait_mitee_boot_completed.rc:$(TARGET_COPY_OUT_ODM)/etc/init/miface_start_wait_mitee_boot_completed.rc
+    vendor/xiaomi/haotian/proprietary/odm/etc/init/miface_start_wait_mitee_boot_completed.rc:$(TARGET_COPY_OUT_ODM)/etc/init/miface_start_wait_mitee_boot_completed.rc \
+    vendor/xiaomi/haotian/proprietary/odm/bin/tee-supplicant:$(TARGET_COPY_OUT_ODM)/bin/tee-supplicant \
+    vendor/xiaomi/haotian/proprietary/odm/etc/init/tee-supplicant.rc:$(TARGET_COPY_OUT_ODM)/etc/init/tee-supplicant.rc \
+    vendor/xiaomi/haotian/proprietary/odm/bin/miteelog:$(TARGET_COPY_OUT_ODM)/bin/miteelog \
+    vendor/xiaomi/haotian/proprietary/odm/etc/init/miteelog.rc:$(TARGET_COPY_OUT_ODM)/etc/init/miteelog.rc \
+    vendor/xiaomi/haotian/proprietary/odm/bin/mitee_info:$(TARGET_COPY_OUT_ODM)/bin/mitee_info \
+    vendor/xiaomi/haotian/proprietary/odm/bin/mitee_shell:$(TARGET_COPY_OUT_ODM)/bin/mitee_shell \
+    vendor/xiaomi/haotian/proprietary/odm/mitee/ta/655a4b46-cd77-11ea-aafbf382a6988e7b.ta:$(TARGET_COPY_OUT_ODM)/mitee/ta/655a4b46-cd77-11ea-aafbf382a6988e7b.ta \
+    vendor/xiaomi/haotian/proprietary/odm/mitee/ta/66147267-5b44-4aa3-bd734138c7fab03a.ta:$(TARGET_COPY_OUT_ODM)/mitee/ta/66147267-5b44-4aa3-bd734138c7fab03a.ta \
+    vendor/xiaomi/haotian/proprietary/odm/mitee/ta/69e4f326-d5cd-e780-3987619f04784525.ta:$(TARGET_COPY_OUT_ODM)/mitee/ta/69e4f326-d5cd-e780-3987619f04784525.ta \
+    vendor/xiaomi/haotian/proprietary/odm/mitee/ta/a13339be-7082-4d2d-bf83a53e4687a635.ta:$(TARGET_COPY_OUT_ODM)/mitee/ta/a13339be-7082-4d2d-bf83a53e4687a635.ta \
+    vendor/xiaomi/haotian/proprietary/product/bin/vendor.qti.qvirt-service_rs:$(TARGET_COPY_OUT_PRODUCT)/bin/vendor.qti.qvirt-service_rs \
+    vendor/xiaomi/haotian/proprietary/product/etc/init/vendor.qti.qvirt-service_rs.rc:$(TARGET_COPY_OUT_PRODUCT)/etc/init/vendor.qti.qvirt-service_rs.rc \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/qvirtmgr-vndr.json:$(TARGET_COPY_OUT_VENDOR)/etc/qvirtmgr-vndr.json
