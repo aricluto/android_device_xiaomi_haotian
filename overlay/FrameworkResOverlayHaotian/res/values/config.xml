@@ -360,7 +360,7 @@
 
     <!-- The sensors HAL fuses the front and back ambient light sensors, so a shadow
          over the front sensor does not dim the screen in a bright room. -->
-    <string name="config_displayLightSensorType" translatable="false">org.lineageos.sensor.fused_light</string>
+    <string name="config_displayLightSensorType" translatable="false">com.xiaomi.sensor.fused_light</string>
 
     <!-- Screen attention: keep the display awake while the user is looking at it.
          Android System Intelligence is shipped with the GMS bundle. -->
