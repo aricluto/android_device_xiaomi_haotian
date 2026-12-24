@@ -1,5 +1,5 @@
 #
-# haotian prebuilt kernel (Sponmer OSS 6.6.163 build)
+# haotian prebuilt kernel (6.6.166 build)
 #
 
 KERNEL_PATH := device/xiaomi/haotian-kernel
@@ -23,4 +23,4 @@ BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/system_dl
 PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(KERNEL_PATH)/vendor_dlkm/,$(TARGET_COPY_OUT_VENDOR_DLKM)/lib/modules) \
     $(call find-copy-subdir-files,*,$(KERNEL_PATH)/vendor_ramdisk/,$(TARGET_COPY_OUT_VENDOR_RAMDISK)/lib/modules) \
-    $(call find-copy-subdir-files,*,$(KERNEL_PATH)/system_dlkm/6.6.163-android15-8/,$(TARGET_COPY_OUT_SYSTEM_DLKM)/lib/modules/6.6.163-android15-8)
+    $(call find-copy-subdir-files,*,$(KERNEL_PATH)/system_dlkm/6.6.166-android15-8-4k/,$(TARGET_COPY_OUT_SYSTEM_DLKM)/lib/modules/6.6.166-android15-8-4k)
