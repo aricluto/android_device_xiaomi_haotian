@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Stock 1440x3200 SystemUI rounded-corner content inset. -->
-    <dimen name="rounded_corner_content_padding">89px</dimen>
+    <dimen name="rounded_corner_content_padding">40px</dimen>
 
     <!-- Two thirds of the 1440px display-mode width. -->
 
