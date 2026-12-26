@@ -3,7 +3,9 @@
     <!-- Stock 1440x3200 SystemUI rounded-corner content inset. -->
     <dimen name="rounded_corner_content_padding">40px</dimen>
 
-    <!-- Two thirds of the 1440px display-mode width. -->
+    <!-- HyperOS lockscreen UDFPS affordance at 1440x3200. -->
+    <dimen name="udfps_device_entry_visual_size">240px</dimen>
+    <dimen name="udfps_device_entry_foreground_size">184px</dimen>
 
     <!-- Measured physical power-button center on the 1440x3200 panel. -->
     <dimen name="physical_power_button_center_screen_location_y">1450px</dimen>
