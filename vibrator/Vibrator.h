@@ -147,8 +147,10 @@ private:
   std::chrono::steady_clock::time_point mFallbackEnd;
   std::shared_ptr<IVibratorCallback> mCallback;
   int mFd = -1;
+  int mVibeStateFd = -1;
   int16_t mCurrentEffect = -1;
   bool mCurrentEffectCached = false;
+  int mLastGainPct = -1;
   std::string mInputPath;
   std::string mInputName;
   std::string mSysfsDeviceDir;
