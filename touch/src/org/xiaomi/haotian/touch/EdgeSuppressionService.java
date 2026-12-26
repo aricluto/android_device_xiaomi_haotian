@@ -48,8 +48,6 @@ public final class EdgeSuppressionService extends Service {
             String action = intent.getAction();
             if (Intent.ACTION_SCREEN_ON.equals(action)) {
                 requestApply(EVENT_RETRY_COUNT, REASON_SCREEN_ON);
-            } else if (Intent.ACTION_CONFIGURATION_CHANGED.equals(action)) {
-                requestApply(EVENT_RETRY_COUNT, REASON_CONFIGURATION);
             }
         }
     };
@@ -79,9 +77,16 @@ public final class EdgeSuppressionService extends Service {
 
                 @Override
                 public void onDisplayChanged(int displayId) {
-                    if (displayId == Display.DEFAULT_DISPLAY
-                            && mEdgeSuppressionManager != null
-                            && !mEdgeSuppressionManager.isGameMode()) {
+                    if (displayId != Display.DEFAULT_DISPLAY
+                            || mEdgeSuppressionManager == null) {
+                        return;
+                    }
+                    final int rotation = mEdgeSuppressionManager.getRotation();
+                    if (rotation == mLastRotation) {
+                        return;
+                    }
+                    mLastRotation = rotation;
+                    if (!mEdgeSuppressionManager.isGameMode()) {
                         requestApply(EVENT_RETRY_COUNT, REASON_ROTATION);
                     }
                 }
@@ -89,6 +94,7 @@ public final class EdgeSuppressionService extends Service {
 
     private EdgeSuppressionManager mEdgeSuppressionManager;
     private DisplayManager mDisplayManager;
+    private int mLastRotation = -1;
     private int mRemainingRetries;
     private String mPendingReason = REASON_BOOT;
 
@@ -116,11 +122,11 @@ public final class EdgeSuppressionService extends Service {
         super.onCreate();
 
         mEdgeSuppressionManager = new EdgeSuppressionManager(this);
+        mLastRotation = mEdgeSuppressionManager.getRotation();
         mDisplayManager = getSystemService(DisplayManager.class);
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_ON);
-        filter.addAction(Intent.ACTION_CONFIGURATION_CHANGED);
         registerReceiver(mStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         registerSettingsObservers();
 
@@ -138,6 +144,9 @@ public final class EdgeSuppressionService extends Service {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if (mEdgeSuppressionManager != null) {
+            mLastRotation = mEdgeSuppressionManager.getRotation();
+        }
         requestApply(EVENT_RETRY_COUNT, REASON_CONFIGURATION);
     }
 

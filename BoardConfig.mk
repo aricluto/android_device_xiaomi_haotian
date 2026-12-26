@@ -31,6 +31,11 @@ TARGET_SCREEN_DENSITY := 560
 # SPL 2026-10 and boots.
 TARGET_KERNEL_CONFIG += vendor/haotian_perf.config
 
+BOARD_KERNEL_CMDLINE += \
+    swinfo.fingerprint=haotian:15/OS4.0.5.0.XOBCN:user \
+    mtdoops.fingerprint=haotian:15/OS4.0.5.0.XOBCN:user \
+    bootmonitor.fingerprint=haotian:15/OS4.0.5.0.XOBCN:user
+
 # Kernel modules (haotian overrides & additions)
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(TARGET_KERNEL_SOURCE)/modules.list.msm.haotian))
 BOARD_VENDOR_KERNEL_MODULES_LOAD += $(strip $(shell cat $(DEVICE_PATH)/modules.load))
@@ -42,6 +47,11 @@ TARGET_SYSTEM_PROP += $(DEVICE_PATH)/configs/properties/system.prop
 
 # MiuiCamera (verified Android 17 tree)
 include device/xiaomi/haotian-miuicamera/BoardConfig.mk
+
+# VINTF (StrongBox manifests are haotian-specific)
+DEVICE_MANIFEST_SUN_FILES += \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/vintf/manifest/android.hardware.security.keymint-service.strongbox-thales.xml \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/vintf/manifest/android.hardware.security.sharedsecret-service.strongbox-thales.xml
 
 # Inherit from the proprietary version
 include vendor/xiaomi/haotian/BoardConfigVendor.mk

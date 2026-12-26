@@ -60,6 +60,8 @@ final class EdgeSuppressionManager {
     private final boolean mDefaultEnabled;
     private final int mSendSize;
     private final EdgeSuppressionConfig mConfig;
+    private ScreenSize mCachedScreenSize;
+    private int[] mLastAppliedValues;
 
     EdgeSuppressionManager(Context context) {
         mContext = context.getApplicationContext();
@@ -90,8 +92,14 @@ final class EdgeSuppressionManager {
                         edgeModeType)
                 : new int[mSendSize];
 
+        final boolean force = "boot".equals(reason) || "screenOn".equals(reason);
+        if (!force && mLastAppliedValues != null && Arrays.equals(values, mLastAppliedValues)) {
+            return true;
+        }
+
         boolean success = mTouchFeatureClient.setEdgeSuppression(values);
         if (success) {
+            mLastAppliedValues = values;
             int firstRectSize = Math.min(8, values.length);
             Log.i(TAG, "Applied edge suppression reason=" + reason + " enabled=" + enabled
                     + " type=" + edgeModeType + " rotation=" + rotation
@@ -111,6 +119,10 @@ final class EdgeSuppressionManager {
     }
 
     private ScreenSize getScreenSize() {
+        if (mCachedScreenSize != null) {
+            return mCachedScreenSize;
+        }
+
         WindowManager windowManager = mContext.getSystemService(WindowManager.class);
         if (windowManager == null || windowManager.getDefaultDisplay() == null) {
             Log.w(TAG, "Display is not available");
@@ -134,10 +146,11 @@ final class EdgeSuppressionManager {
 
         int screenWidth = Math.max(0, Math.min(maxPhysicalWidth, maxPhysicalHeight) - 1);
         int screenHeight = Math.max(0, Math.max(maxPhysicalWidth, maxPhysicalHeight) - 1);
-        return new ScreenSize(screenWidth, screenHeight);
+        mCachedScreenSize = new ScreenSize(screenWidth, screenHeight);
+        return mCachedScreenSize;
     }
 
-    private int getRotation() {
+    int getRotation() {
         WindowManager windowManager = mContext.getSystemService(WindowManager.class);
         if (windowManager == null || windowManager.getDefaultDisplay() == null) {
             return Surface.ROTATION_0;
