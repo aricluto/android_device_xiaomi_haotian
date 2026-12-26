@@ -226,6 +226,10 @@ Vibrator::~Vibrator() {
   std::lock_guard lock(mLock);
   eraseEffectLocked();
   eraseCachedEffectsLocked();
+  if (mVibeStateFd >= 0) {
+    close(mVibeStateFd);
+    mVibeStateFd = -1;
+  }
   if (mFd >= 0) {
     close(mFd);
     mFd = -1;
@@ -297,7 +301,13 @@ bool Vibrator::openInputLocked() {
     mSysfsDeviceDir =
         std::string(kSysfsInputDir) + "/" + eventName + "/device";
     mVibeStatePath = mSysfsDeviceDir + "/default/vibe_state";
-    mHasVibeState = access(mVibeStatePath.c_str(), R_OK) == 0;
+    if (mVibeStateFd >= 0) {
+      close(mVibeStateFd);
+    }
+    mVibeStateFd =
+        TEMP_FAILURE_RETRY(open(mVibeStatePath.c_str(), O_RDONLY | O_CLOEXEC));
+    mHasVibeState = mVibeStateFd >= 0;
+    mLastGainPct = -1;
     ALOGI("Using %s at %s, custom=%d gain=%d sine=%d period=%ums",
           mInputName.c_str(), mInputPath.c_str(), mHasCustom, mHasGain,
           testBit(FF_SINE, ffBits), kBuzzPeriodMs);
@@ -498,6 +508,9 @@ int Vibrator::setGainLocked(uint8_t gainPct) {
   if (!mHasGain) {
     return 0;
   }
+  if (mLastGainPct == static_cast<int>(gainPct)) {
+    return 0;
+  }
 
   input_event gain = {};
   gain.type = EV_FF;
@@ -507,10 +520,12 @@ int Vibrator::setGainLocked(uint8_t gainPct) {
   ssize_t written = TEMP_FAILURE_RETRY(write(mFd, &gain, sizeof(gain)));
   if (written != static_cast<ssize_t>(sizeof(gain))) {
     int error = written < 0 ? errno : EIO;
+    mLastGainPct = -1;
     ALOGE("Failed to set FF_GAIN %u%%: %s", gainPct, strerror(error));
     return -error;
   }
 
+  mLastGainPct = gainPct;
   return 0;
 }
 
@@ -692,20 +707,14 @@ int Vibrator::playHapticLocked(uint16_t waveformIndex, int32_t timeoutMs,
 }
 
 int Vibrator::readVibeState() const {
-  if (!mHasVibeState || mVibeStatePath.empty()) {
+  if (!mHasVibeState || mVibeStateFd < 0) {
     return -ENODEV;
   }
 
-  int fd =
-      TEMP_FAILURE_RETRY(open(mVibeStatePath.c_str(), O_RDONLY | O_CLOEXEC));
-  if (fd < 0) {
-    return -errno;
-  }
-
   char value[16] = {};
-  ssize_t bytes = TEMP_FAILURE_RETRY(read(fd, value, sizeof(value) - 1));
+  ssize_t bytes =
+      TEMP_FAILURE_RETRY(pread(mVibeStateFd, value, sizeof(value) - 1, 0));
   int error = bytes < 0 ? errno : 0;
-  close(fd);
   if (bytes <= 0) {
     return error == 0 ? -EIO : -error;
   }
