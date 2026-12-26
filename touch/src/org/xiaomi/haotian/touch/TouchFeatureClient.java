@@ -25,10 +25,28 @@ final class TouchFeatureClient {
     private static final int TRANSACTION_SET_MODE_LONG_VALUE = IBinder.FIRST_CALL_TRANSACTION + 7;
     private static final int TRANSACTION_SET_MODE_VALUE = IBinder.FIRST_CALL_TRANSACTION + 8;
 
-    boolean setModeValue(int mode, int value) {
-        IBinder binder = ServiceManager.checkService(TOUCH_FEATURE_SERVICE);
-        if (binder == null) {
+    private IBinder mService;
+
+    private synchronized IBinder getService() {
+        if (mService != null && mService.isBinderAlive()) {
+            return mService;
+        }
+        mService = ServiceManager.checkService(TOUCH_FEATURE_SERVICE);
+        if (mService == null) {
             Log.w(TAG, "TouchFeature service is not available");
+        }
+        return mService;
+    }
+
+    private synchronized void invalidateService(IBinder failed) {
+        if (mService == failed) {
+            mService = null;
+        }
+    }
+
+    boolean setModeValue(int mode, int value) {
+        IBinder binder = getService();
+        if (binder == null) {
             return false;
         }
 
@@ -42,6 +60,7 @@ final class TouchFeatureClient {
 
             if (!binder.transact(TRANSACTION_SET_MODE_VALUE, data, reply, 0)) {
                 Log.e(TAG, "setModeValue transact failed for mode " + mode);
+                invalidateService(binder);
                 return false;
             }
 
@@ -54,6 +73,7 @@ final class TouchFeatureClient {
             return true;
         } catch (RemoteException | RuntimeException e) {
             Log.e(TAG, "Failed to set mode " + mode + " to " + value, e);
+            invalidateService(binder);
             return false;
         } finally {
             reply.recycle();
@@ -62,9 +82,8 @@ final class TouchFeatureClient {
     }
 
     boolean setEdgeSuppression(int[] values) {
-        IBinder binder = ServiceManager.checkService(TOUCH_FEATURE_SERVICE);
+        IBinder binder = getService();
         if (binder == null) {
-            Log.w(TAG, "TouchFeature service is not available");
             return false;
         }
 
@@ -79,6 +98,7 @@ final class TouchFeatureClient {
 
             if (!binder.transact(TRANSACTION_SET_MODE_LONG_VALUE, data, reply, 0)) {
                 Log.e(TAG, "setModeLongValue transact failed");
+                invalidateService(binder);
                 return false;
             }
 
@@ -91,6 +111,7 @@ final class TouchFeatureClient {
             return true;
         } catch (RemoteException | RuntimeException e) {
             Log.e(TAG, "Failed to apply edge suppression", e);
+            invalidateService(binder);
             return false;
         } finally {
             reply.recycle();

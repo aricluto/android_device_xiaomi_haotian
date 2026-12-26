@@ -71,16 +71,24 @@ public final class TouchControlService extends Service {
     private int mLastWaterProtectionValue = -1;
     private int mRemainingRetries;
     private boolean mForceApply;
+    private boolean mDoubleTapOnly;
     private boolean mTaskStackRegistered;
+    private Uri mAppRatesUri;
+
+    private final Runnable mTaskStackRunnable = () -> requestApply(false, EVENT_RETRY_COUNT, false);
 
     private final Runnable mApplyRunnable = new Runnable() {
         @Override
         public void run() {
+            final boolean doubleTapOnly = mDoubleTapOnly;
             final boolean doubleTapSuccess = applyDoubleTapWake(mForceApply);
-            final boolean samplingRateSuccess = applySamplingRate(mForceApply);
-            final boolean environmentalSuccess = applyEnvironmentalAdaptation(mForceApply);
+            final boolean samplingRateSuccess =
+                    doubleTapOnly || applySamplingRate(mForceApply);
+            final boolean environmentalSuccess =
+                    doubleTapOnly || applyEnvironmentalAdaptation(mForceApply);
             mForceApply = false;
             if (doubleTapSuccess && samplingRateSuccess && environmentalSuccess) {
+                mDoubleTapOnly = false;
                 mRemainingRetries = 0;
             } else if (mRemainingRetries > 0) {
                 mRemainingRetries--;
@@ -92,7 +100,10 @@ public final class TouchControlService extends Service {
     private final ContentObserver mSettingsObserver = new ContentObserver(mHandler) {
         @Override
         public void onChange(boolean selfChange, Uri uri) {
-            requestApply(false, EVENT_RETRY_COUNT);
+            if (uri == null || mAppRatesUri.equals(uri)) {
+                readAppRates();
+            }
+            requestApply(false, EVENT_RETRY_COUNT, false);
         }
     };
 
@@ -102,14 +113,16 @@ public final class TouchControlService extends Service {
             if (intent == null) return;
 
             final String action = intent.getAction();
-            if (Intent.ACTION_SCREEN_ON.equals(action)
-                    || Intent.ACTION_USER_SWITCHED.equals(action)
+            if (Intent.ACTION_USER_SWITCHED.equals(action)) {
+                readAppRates();
+                requestApply(true, EVENT_RETRY_COUNT, false);
+            } else if (Intent.ACTION_SCREEN_ON.equals(action)
                     || Intent.ACTION_USER_UNLOCKED.equals(action)) {
-                requestApply(true, EVENT_RETRY_COUNT);
+                requestApply(true, EVENT_RETRY_COUNT, false);
             } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 // Reassert the independent double-tap bit after doze/FOD state transitions.
                 mLastDoubleTapValue = -1;
-                requestApply(false, EVENT_RETRY_COUNT);
+                requestApply(false, EVENT_RETRY_COUNT, true);
             }
         }
     };
@@ -117,7 +130,8 @@ public final class TouchControlService extends Service {
     private final TaskStackListener mTaskStackListener = new TaskStackListener() {
         @Override
         public void onTaskStackChanged() {
-            mHandler.post(() -> requestApply(false, EVENT_RETRY_COUNT));
+            mHandler.removeCallbacks(mTaskStackRunnable);
+            mHandler.post(mTaskStackRunnable);
         }
     };
 
@@ -125,6 +139,8 @@ public final class TouchControlService extends Service {
     public void onCreate() {
         super.onCreate();
         mPowerManager = getSystemService(PowerManager.class);
+        mAppRatesUri = Settings.System.getUriFor(SETTING_APP_RATES);
+        readAppRates();
 
         final IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_ON);
@@ -138,12 +154,13 @@ public final class TouchControlService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        requestApply(true, BOOT_RETRY_COUNT);
+        requestApply(true, BOOT_RETRY_COUNT, false);
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        mHandler.removeCallbacks(mTaskStackRunnable);
         mHandler.removeCallbacks(mApplyRunnable);
         getContentResolver().unregisterContentObserver(mSettingsObserver);
         updateTaskStackListener(false);
@@ -188,8 +205,12 @@ public final class TouchControlService extends Service {
         }
     }
 
-    private void requestApply(boolean force, int retryCount) {
+    private void requestApply(boolean force, int retryCount, boolean doubleTapOnly) {
         mForceApply |= force;
+        mDoubleTapOnly = doubleTapOnly && !mForceApply;
+        if (!doubleTapOnly) {
+            mDoubleTapOnly = false;
+        }
         mRemainingRetries = Math.max(mRemainingRetries, retryCount);
         mHandler.removeCallbacks(mApplyRunnable);
         mHandler.post(mApplyRunnable);
@@ -244,7 +265,6 @@ public final class TouchControlService extends Service {
                     SETTING_FIXED_RATE, DEFAULT_RATE, UserHandle.USER_CURRENT));
         }
 
-        readAppRates();
         final boolean hasPerAppRates = !mAppRates.isEmpty();
         updateTaskStackListener(hasPerAppRates);
         if (!hasPerAppRates) return DEFAULT_RATE;
