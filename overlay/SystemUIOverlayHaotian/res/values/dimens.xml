@@ -13,10 +13,10 @@
     -->
     <item name="udfps_icon_size" format="float" type="dimen">8960</item>
 
-    <!-- Keep the HAL's 184px optical/touch area, but use HyperOS' 64dp
-         lockscreen affordance around it. At 600dpi this is 240 physical px. -->
-
-    <!-- HyperOS uses an animation canvas equal to two thirds of the panel width. -->
+    <!-- Keep the HAL's 184px optical/touch area, but draw HyperOS' 64dp
+         lockscreen affordance (240px at 600dpi) around a 184px icon. -->
+    <dimen name="udfps_device_entry_visual_size">240px</dimen>
+    <dimen name="udfps_device_entry_foreground_size">184px</dimen>
 
     <!-- Measured physical power-button center on the 1440x3200 panel. -->
     <dimen name="physical_power_button_center_screen_location_y">1450px</dimen>
