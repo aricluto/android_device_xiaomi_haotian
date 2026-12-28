@@ -5,4 +5,4 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/uwu_haotian.mk
+    $(LOCAL_DIR)/lineage_haotian.mk

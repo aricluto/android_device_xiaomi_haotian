@@ -6,6 +6,11 @@
 
 DEVICE_PATH := device/xiaomi/haotian
 
+# Allow skipping recovery image (and kernel compilation) during DSU-only builds
+ifeq ($(DSU_NO_KERNEL),true)
+TARGET_NO_RECOVERY := true
+endif
+
 # Inherit from sm8750-common
 include device/xiaomi/sm8750-common/BoardConfigCommon.mk
 
