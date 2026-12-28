@@ -82,6 +82,7 @@ PRODUCT_PACKAGES += \
     vendor.qti.qvirt-service.xml
 PRODUCT_VENDOR_PROPERTIES += ro.vendor.miface.started=true
 PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.biometrics.face.xml \
     vendor/xiaomi/haotian/proprietary/odm/bin/hw/mifaced:$(TARGET_COPY_OUT_ODM)/bin/hw/mifaced \
     vendor/xiaomi/haotian/proprietary/odm/lib64/libmiface.so:$(TARGET_COPY_OUT_ODM)/lib64/libmiface.so \
     vendor/xiaomi/haotian/proprietary/odm/lib64/libdumpstateutil.so:$(TARGET_COPY_OUT_ODM)/lib64/libdumpstateutil.so \
