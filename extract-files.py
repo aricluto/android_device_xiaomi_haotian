@@ -203,7 +203,6 @@ blob_fixups: blob_fixups_user_type = {
         .add_needed('libc++_shared.so'),
     (
         'odm/lib64/libMiEmojiEffect.so',
-        'odm/lib64/libMiVideoFilter.so',
         'odm/lib64/libAncHumanPreviewBokeh.so',
         'odm/lib64/libTrueSight.so',
         'odm/lib64/libwa_widelens_undistort.so',
