@@ -30,21 +30,8 @@ PRODUCT_VENDOR_PROPERTIES += \
     dalvik.vm.enable_time_based_gc_trigger=true \
     ro.vendor.all_modes.colorpick_adjust=true
 
-# Xiaomi's OZO recording controller reads these from mi_ext on stock.
-PRODUCT_SYSTEM_EXT_PROPERTIES += \
-    ro.audio.audiozoom=true \
-    ro.audio.ozo.channelmask.in=true \
-    ro.ozo.uuid.parm=CC3BBB96-CE6D-415D-9FE4-9C3A987175F2
-
 PRODUCT_COPY_FILES += \
     device/xiaomi/haotian/configs/displayconfig/display_id_4630946654109872275.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946654109872275.xml
-
-# Xiaomi Camera directly references android.media.AudioParaManger.
-PRODUCT_PACKAGES += \
-    haotian-ozo-camera-compat
-
-PRODUCT_BOOT_JARS += \
-    haotian-ozo-camera-compat
 
 # Vibrator
 PRODUCT_PACKAGES += \
