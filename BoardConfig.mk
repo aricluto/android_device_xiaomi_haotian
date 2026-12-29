@@ -66,6 +66,3 @@ include vendor/xiaomi/haotian/BoardConfigVendor.mk
 # so the whole image set fits the stock 11 GiB super. fstab.qcom already
 # carries an erofs entry for /odm.
 BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
-
-# Bring-up: allow missing required modules while the tree is being adapted
-BUILD_BROKEN_MISSING_REQUIRED_MODULES := true
