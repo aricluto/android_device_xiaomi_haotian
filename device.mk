@@ -7,6 +7,10 @@
 # Inherit from sm8750-common
 $(call inherit-product, device/xiaomi/sm8750-common/common.mk)
 
+# Custom winter default thermal profile (first-wins override before haotian-vendor.mk)
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/thermal/thermal-normal.conf:$(TARGET_COPY_OUT_ODM)/etc/thermal-normal.conf
+
 # Get non-open-source specific aspects
 $(call inherit-product, vendor/xiaomi/haotian/haotian-vendor.mk)
 
