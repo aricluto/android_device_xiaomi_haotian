@@ -72,7 +72,6 @@ PRODUCT_COPY_FILES += \
 
 # Audio: vendor blob core (HAL, PAL, AGM, GSL, ACDB, plugins) with the caf helper
 # libraries built from source. See the package lists below.
-PRODUCT_PACKAGES += libOpenCL_vendor
 
 # Vendor libraries the blob audio stack links against.
 PRODUCT_PACKAGES += \
