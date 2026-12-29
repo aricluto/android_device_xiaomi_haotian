@@ -23,6 +23,9 @@ $(call inherit-product, vendor/neoteric/target/product/neoteric-target.mk)
 # Inherit from haotian device.
 $(call inherit-product, device/xiaomi/haotian/device.mk)
 
+# Google Messages (PrebuiltBugle) removed; Fossify Messages is the default SMS app.
+PRODUCT_PACKAGES -= PrebuiltBugle
+
 ifneq ($(TARGET_BUILD_VARIANT),user)
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.adb.secure=0
