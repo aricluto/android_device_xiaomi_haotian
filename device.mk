@@ -35,7 +35,7 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.all_modes.colorpick_adjust=true
 
 PRODUCT_COPY_FILES += \
-    device/xiaomi/haotian/configs/displayconfig/display_id_4630946654109872275.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946654109872275.xml
+    $(LOCAL_PATH)/configs/displayconfig/display_id_4630946654109872275.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946654109872275.xml
 
 # Vibrator
 PRODUCT_PACKAGES += \
