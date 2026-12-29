@@ -27,6 +27,7 @@ PRODUCT_PACKAGES += \
     libhaotian_camera_provider_cgroup
 
 PRODUCT_VENDOR_PROPERTIES += \
+    dalvik.vm.enable_time_based_gc_trigger=true \
     ro.vendor.all_modes.colorpick_adjust=true
 
 # Xiaomi's OZO recording controller reads these from mi_ext on stock.
