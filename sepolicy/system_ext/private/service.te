@@ -1,3 +1,0 @@
-# Xiaomi's raw NFC extension must not inherit the broadly discoverable
-# platform nfc_service label.
-type mi_nfc_service, service_manager_type;
