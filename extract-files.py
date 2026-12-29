@@ -368,6 +368,68 @@ PRODUCT_COPY_FILES += \
     vendor/xiaomi/haotian/proprietary/vendor/lib64/libsoft_attestation_cert_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libsoft_attestation_cert_prebuilt.so
 '''
 
+STRONGBOX_DERIVED_LIBS = {
+    'lib_android_keymaster_keymint_utils': (
+        'vendor/lib64/lib_android_keymaster_keymint_utils.so',
+        'vendor/lib64/lib_android_keymaster_keymint_utils_prebuilt.so',
+    ),
+    'libcppbor': (
+        'vendor/lib64/libcppbor.so',
+        'vendor/lib64/libcppbor_prebuilt.so',
+    ),
+    'libcppbor_external': (
+        'vendor/lib64/libcppbor_external.so',
+        'vendor/lib64/libcppbor_external_prebuilt.so',
+    ),
+    'libcppcose_rkp': (
+        'vendor/lib64/libcppcose_rkp.so',
+        'vendor/lib64/libcppcose_rkp_prebuilt.so',
+    ),
+    'libkeymaster_messages': (
+        'vendor/lib64/libkeymaster_messages.so',
+        'vendor/lib64/libkeymaster_messages_prebuilt.so',
+    ),
+    'libkeymaster_portable': (
+        'vendor/lib64/libkeymaster_portable.so',
+        'vendor/lib64/libkeymaster_portable_prebuilt.so',
+    ),
+    'libsoft_attestation_cert': (
+        'vendor/lib64/libsoft_attestation_cert.so',
+        'vendor/lib64/libsoft_attestation_cert_prebuilt.so',
+    ),
+}
+
+
+def _rewrite_strongbox_prebuilt_abi(_ctx):
+    """Patch extracted StrongBox support libs to the *_prebuilt ABI names."""
+    proprietary = Path(module.vendor_path) / 'proprietary'
+    patchelf = extract_utils.tools.patchelf_version_path_map[
+        extract_utils.tools.DEFAULT_PATCHELF_VERSION
+    ]
+    rewrite = {
+        f'{base}.so': f'{base}_prebuilt.so'
+        for base in STRONGBOX_DERIVED_LIBS
+    }
+
+    for _base, (_src, dst_rel) in STRONGBOX_DERIVED_LIBS.items():
+        path = proprietary / dst_rel
+        if not path.is_file():
+            continue
+        run_cmd([patchelf, '--set-soname', path.name, str(path)])
+
+    targets = [
+        'vendor/bin/hw/android.hardware.security.keymint-service.strongbox-thales',
+        'vendor/lib64/libjc_keymint-thales.so',
+    ] + [dst for _src, dst in STRONGBOX_DERIVED_LIBS.values()]
+
+    for rel in targets:
+        path = proprietary / rel
+        if not path.is_file():
+            continue
+        for old, new in rewrite.items():
+            if file_needs_lib(str(path), old):
+                run_cmd([patchelf, '--replace-needed', old, new, str(path)])
+
 
 def _add_strongbox_copy_rules():
     mk = Path(module.vendor_path) / 'haotian-vendor.mk'
@@ -383,4 +445,5 @@ if __name__ == '__main__':
     )
     utils.run()
     _harden_generated_private_libraries()
+    _rewrite_strongbox_prebuilt_abi(module)
     _add_strongbox_copy_rules()

@@ -1,5 +1,6 @@
 ## All proprietary files from this list, unless pinned and noted otherwise,
-## are from Xiaomi 15 Pro (OS3.0.302.0.WOBCNXM).
+## are from Xiaomi 15 Pro (OS4.0.4.0.XOBCNXM baseline with selective
+## OS4.0.5.0.XOBCNXM components; see vendor/xiaomi/haotian commit history).
 
 # OZO Audio
 odm/etc/ozosdk.license
@@ -3103,3 +3104,51 @@ odm/firmware/2_tick_P_RTP.bin:vendor/etc/vibrator/effect_2.bin
 odm/firmware/3_thud_P_RTP.bin:vendor/etc/vibrator/effect_3.bin
 odm/firmware/4_pop_P_RTP.bin:vendor/etc/vibrator/effect_4.bin
 odm/firmware/5_heavyClick_P_RTP.bin:vendor/etc/vibrator/effect_5.bin
+
+# MiFace / MiTEE / QVirt runtime (installed via device.mk; extract only)
+odm/bin/hw/mifaced;EXTRACT_ONLY
+odm/bin/mitee_info;EXTRACT_ONLY
+odm/bin/mitee_shell;EXTRACT_ONLY
+odm/bin/miteelog;EXTRACT_ONLY
+odm/bin/tee-supplicant;EXTRACT_ONLY
+odm/etc/init/miface.rc;EXTRACT_ONLY
+odm/etc/init/miface_start_wait_mitee_boot_completed.rc;EXTRACT_ONLY
+odm/etc/init/miteelog.rc;EXTRACT_ONLY
+odm/etc/init/tee-supplicant.rc;EXTRACT_ONLY
+odm/etc/vintf/manifest/android.hardware.biometrics.face-v4.xml;EXTRACT_ONLY
+odm/etc/vintf/manifest/vendor.xiaomi.hardware.aek.xml;EXTRACT_ONLY
+odm/lib64/android.hardware.biometrics.face-V4-ndk.so;EXTRACT_ONLY
+odm/lib64/libdumpstateutil.so;EXTRACT_ONLY
+odm/lib64/libmiface.so;EXTRACT_ONLY
+odm/lib64/libsi.so;EXTRACT_ONLY
+odm/lib64/vendor.qti.qvirt-V1-ndk.so;EXTRACT_ONLY
+odm/mitee/ta/655a4b46-cd77-11ea-aafbf382a6988e7b.ta;EXTRACT_ONLY
+odm/mitee/ta/66147267-5b44-4aa3-bd734138c7fab03a.ta;EXTRACT_ONLY
+odm/mitee/ta/69e4f326-d5cd-e780-3987619f04784525.ta;EXTRACT_ONLY
+odm/mitee/ta/a13339be-7082-4d2d-bf83a53e4687a635.ta;EXTRACT_ONLY
+product/bin/vendor.qti.qvirt-service_rs;EXTRACT_ONLY
+product/etc/init/vendor.qti.qvirt-service_rs.rc;EXTRACT_ONLY
+product/etc/vintf/manifest/vendor.qti.qvirt-service.xml;EXTRACT_ONLY
+product/firmware/vm-system/system.img;EXTRACT_ONLY
+vendor/etc/qvirtmgr-vndr.json;EXTRACT_ONLY
+
+# StrongBox stock runtime (installed via extract-files.py postprocess; extract only)
+vendor/bin/hw/android.hardware.security.keymint-service.strongbox-thales;EXTRACT_ONLY
+vendor/etc/init/android.hardware.security.keymint-service.strongbox-thales.rc;EXTRACT_ONLY
+vendor/etc/permissions/android.hardware.strongbox_keystore-thales.xml;EXTRACT_ONLY
+vendor/etc/vintf/manifest/android.hardware.security.keymint-service.strongbox-thales.xml;EXTRACT_ONLY
+vendor/etc/vintf/manifest/android.hardware.security.sharedsecret-service.strongbox-thales.xml;EXTRACT_ONLY
+vendor/etc/hal_uuid_map_config.xml;EXTRACT_ONLY
+vendor/etc/hal_uuid_map_haotian.xml;EXTRACT_ONLY
+vendor/lib64/android.se.omapi-V1-ndk.so;EXTRACT_ONLY
+vendor/lib64/libjc_keymint-thales.so;EXTRACT_ONLY
+vendor/lib64/libjc_keymint_transport-thales.so;EXTRACT_ONLY
+
+# StrongBox derived support libs (stock base -> *_prebuilt.so; SONAME/NEEDED rewritten by extract-files.py)
+vendor/lib64/lib_android_keymaster_keymint_utils.so:vendor/lib64/lib_android_keymaster_keymint_utils_prebuilt.so;EXTRACT_ONLY
+vendor/lib64/libcppbor.so:vendor/lib64/libcppbor_prebuilt.so;EXTRACT_ONLY
+vendor/lib64/libcppbor_external.so:vendor/lib64/libcppbor_external_prebuilt.so;EXTRACT_ONLY
+vendor/lib64/libcppcose_rkp.so:vendor/lib64/libcppcose_rkp_prebuilt.so;EXTRACT_ONLY
+vendor/lib64/libkeymaster_messages.so:vendor/lib64/libkeymaster_messages_prebuilt.so;EXTRACT_ONLY
+vendor/lib64/libkeymaster_portable.so:vendor/lib64/libkeymaster_portable_prebuilt.so;EXTRACT_ONLY
+vendor/lib64/libsoft_attestation_cert.so:vendor/lib64/libsoft_attestation_cert_prebuilt.so;EXTRACT_ONLY

@@ -6,7 +6,7 @@ live there are kept as patches and applied after `repo sync`.
 Apply from the AOSP root:
 
 ```bash
-cd ~/h17/uwu
+cd ~/h17/neoteric
 patch -d system/sepolicy -p1 < device/xiaomi/haotian/patches/0001-seapp-contexts-target-sdk-28.patch
 # or: git -C system/sepolicy am ../../device/xiaomi/haotian/patches/0001-seapp-contexts-target-sdk-28.patch
 ```
