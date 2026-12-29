@@ -21,8 +21,6 @@ final class TouchFeatureClient {
             "vendor.xiaomi.hw.touchfeature.ITouchFeature";
 
     private static final int TOUCH_ID_DEFAULT = 0;
-    private static final int MODE_EDGE_SUPPRESSION = 15;
-    private static final int TRANSACTION_SET_MODE_LONG_VALUE = IBinder.FIRST_CALL_TRANSACTION + 7;
     private static final int TRANSACTION_SET_MODE_VALUE = IBinder.FIRST_CALL_TRANSACTION + 8;
 
     private IBinder mService;
@@ -73,44 +71,6 @@ final class TouchFeatureClient {
             return true;
         } catch (RemoteException | RuntimeException e) {
             Log.e(TAG, "Failed to set mode " + mode + " to " + value, e);
-            invalidateService(binder);
-            return false;
-        } finally {
-            reply.recycle();
-            data.recycle();
-        }
-    }
-
-    boolean setEdgeSuppression(int[] values) {
-        IBinder binder = getService();
-        if (binder == null) {
-            return false;
-        }
-
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        try {
-            data.writeInterfaceToken(TOUCH_FEATURE_DESCRIPTOR);
-            data.writeInt(TOUCH_ID_DEFAULT);
-            data.writeInt(MODE_EDGE_SUPPRESSION);
-            data.writeInt(values.length);
-            data.writeIntArray(values);
-
-            if (!binder.transact(TRANSACTION_SET_MODE_LONG_VALUE, data, reply, 0)) {
-                Log.e(TAG, "setModeLongValue transact failed");
-                invalidateService(binder);
-                return false;
-            }
-
-            reply.readException();
-            int ret = reply.readInt();
-            if (ret != 0) {
-                Log.w(TAG, "setModeLongValue returned " + ret);
-                return false;
-            }
-            return true;
-        } catch (RemoteException | RuntimeException e) {
-            Log.e(TAG, "Failed to apply edge suppression", e);
             invalidateService(binder);
             return false;
         } finally {
