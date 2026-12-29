@@ -173,8 +173,8 @@ namespace_imports = [
     'device/xiaomi/haotian',
     'device/xiaomi/sm8750-common',
     'hardware/qcom-caf/sm8750',
+    'hardware/qcom/wlan/qcwcn',
     'hardware/xiaomi',
-    'vendor/qcom/opensource/commonsys-intf/display',
     'vendor/xiaomi/sm8750-common',
 ]
 
