@@ -361,6 +361,15 @@ PRODUCT_COPY_FILES += \
     vendor/xiaomi/haotian/proprietary/vendor/lib64/libkeymaster_messages_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libkeymaster_messages_prebuilt.so \
     vendor/xiaomi/haotian/proprietary/vendor/lib64/libkeymaster_portable_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libkeymaster_portable_prebuilt.so \
     vendor/xiaomi/haotian/proprietary/vendor/lib64/libsoft_attestation_cert_prebuilt.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libsoft_attestation_cert_prebuilt.so
+
+# Thales Weaver (ST54L secure element).
+PRODUCT_COPY_FILES += \
+    vendor/xiaomi/haotian/proprietary/vendor/bin/hw/android.hardware.weaver-service.thales:$(TARGET_COPY_OUT_VENDOR)/bin/hw/android.hardware.weaver-service.thales \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/init/android.hardware.weaver-service.thales.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.weaver-service.thales.rc \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/android.hardware.weaver-V2-ndk.so:$(TARGET_COPY_OUT_VENDOR)/lib64/android.hardware.weaver-V2-ndk.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/ese_weaver_thales.so:$(TARGET_COPY_OUT_VENDOR)/lib64/ese_weaver_thales.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/libjc_weaver_transport.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libjc_weaver_transport.so \
+    vendor/xiaomi/haotian/proprietary/vendor/lib64/mi_weaver.so:$(TARGET_COPY_OUT_VENDOR)/lib64/mi_weaver.so
 '''
 
 STRONGBOX_DERIVED_LIBS = {

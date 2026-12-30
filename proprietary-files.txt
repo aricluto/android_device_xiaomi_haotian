@@ -3144,6 +3144,15 @@ vendor/lib64/android.se.omapi-V1-ndk.so;EXTRACT_ONLY
 vendor/lib64/libjc_keymint-thales.so;EXTRACT_ONLY
 vendor/lib64/libjc_keymint_transport-thales.so;EXTRACT_ONLY
 
+# Thales Weaver (ST54L secure element; installed via extract-files.py postprocess)
+vendor/bin/hw/android.hardware.weaver-service.thales;EXTRACT_ONLY
+vendor/etc/init/android.hardware.weaver-service.thales.rc;EXTRACT_ONLY
+vendor/etc/vintf/manifest/android.hardware.weaver-service.thales.xml;EXTRACT_ONLY
+vendor/lib64/android.hardware.weaver-V2-ndk.so;EXTRACT_ONLY
+vendor/lib64/ese_weaver_thales.so;EXTRACT_ONLY
+vendor/lib64/libjc_weaver_transport.so;EXTRACT_ONLY
+vendor/lib64/mi_weaver.so;EXTRACT_ONLY
+
 # StrongBox derived support libs (stock base -> *_prebuilt.so; SONAME/NEEDED rewritten by extract-files.py)
 vendor/lib64/lib_android_keymaster_keymint_utils.so:vendor/lib64/lib_android_keymaster_keymint_utils_prebuilt.so;EXTRACT_ONLY
 vendor/lib64/libcppbor.so:vendor/lib64/libcppbor_prebuilt.so;EXTRACT_ONLY

@@ -53,7 +53,8 @@ DEVICE_MANIFEST_SUN_FILES += \
     device/xiaomi/haotian/configs/vintf/manifest_audio_qti_services.xml \
     device/xiaomi/haotian/configs/vintf/audioeffectservice_qti.xml \
     vendor/xiaomi/haotian/proprietary/vendor/etc/vintf/manifest/android.hardware.security.keymint-service.strongbox-thales.xml \
-    vendor/xiaomi/haotian/proprietary/vendor/etc/vintf/manifest/android.hardware.security.sharedsecret-service.strongbox-thales.xml
+    vendor/xiaomi/haotian/proprietary/vendor/etc/vintf/manifest/android.hardware.security.sharedsecret-service.strongbox-thales.xml \
+    vendor/xiaomi/haotian/proprietary/vendor/etc/vintf/manifest/android.hardware.weaver-service.thales.xml
 # StrongBox VINTF fragments are installed through PRODUCT_COPY_FILES. The vendor
 # makefile packages the Thales StrongBox libraries under _prebuilt names so the
 # keymint V3 blobs stay separate from the platform V4 implementation.
